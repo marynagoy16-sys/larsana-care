@@ -22,8 +22,6 @@ import {
 import { supabase } from '@/lib/supabase'
 import { getActivePricingVersion, getPricingBundle } from '@/services/pricing'
 import {
-  ASSESSMENT_APPROVED_PAYOUT_CENTS,
-  ASSESSMENT_DECLINED_PAYOUT_CENTS,
   buildAvaliacaoSimulation,
   buildContinuidadeSimulation,
   findSessionPriceCents,
@@ -314,14 +312,14 @@ export default function DemandDetailScreen() {
                 <Text className="text-emerald-600 font-bold mt-0.5">✓</Text>
                 <Text className="text-xs leading-5 text-muted-foreground">
                   <Text className="font-bold text-foreground">Avaliação aprovada:</Text>{' '}
-                  {formatCurrency(ASSESSMENT_APPROVED_PAYOUT_CENTS)} no PIX em 7 dias e assume os atendimentos do(a) paciente (valor de adiantamento do primeiro ciclo).
+                  adiantamento equivalente a 1 atendimento (valor do atendimento × percentual da sua patente; Bronze no 1º ciclo: 60%). Pago no PIX em até 7 dias e abatido do repasse do 1º ciclo.
                 </Text>
               </View>
               <View className="flex-row gap-3 items-start">
                 <Text className="text-muted-foreground font-bold mt-0.5">✗</Text>
                 <Text className="text-xs leading-5 text-muted-foreground">
                   <Text className="font-bold text-foreground">Avaliação recusada:</Text>{' '}
-                  {formatCurrency(ASSESSMENT_DECLINED_PAYOUT_CENTS)} em 30 dias.
+                  60% do valor de 1 atendimento, pago em até 30 dias mediante NF.
                 </Text>
               </View>
             </View>

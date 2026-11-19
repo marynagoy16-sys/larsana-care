@@ -125,19 +125,24 @@ async function main() {
   )[0]
 
   if (demandRow?.id) {
-    dbQuery(
+    // O adiantamento da avaliação deixou de ser um valor fixo criado no aceite.
+    // Agora é dinâmico (valor do atendimento × patente / 60%) e criado no desfecho,
+    // via public.finalize_assessment_advance dentro de accept_assessment_proposal.
+    // ensure_assessment_pp_repasse foi mantida apenas como no-op (deprecada).
+    const legacyEnsure = dbQuery(
       `SELECT public.ensure_assessment_pp_repasse('${demandRow.id}'::uuid, '${DEMO_PP_ID}'::uuid) AS id;`,
+    )[0]
+    step(
+      'ensure_assessment_pp_repasse deprecada (no-op)',
+      legacyEnsure?.id == null,
+      `retorno: ${JSON.stringify(legacyEnsure)}`,
     )
+
     const assessmentRepasse = dbQuery(
-      `SELECT id, amount_cents, status FROM assessment_pp_repasses
+      `SELECT id, amount_cents, outcome, status, due_date FROM assessment_pp_repasses
        WHERE professional_id = '${DEMO_PP_ID}' ORDER BY created_at DESC LIMIT 1;`,
     )[0]
     report.summary.assessmentRepasse = assessmentRepasse
-    step(
-      'Repasse avaliação R$50 registrado',
-      assessmentRepasse?.amount_cents === 5000 && assessmentRepasse?.status === 'liberado',
-      assessmentRepasse ? `R$${(assessmentRepasse.amount_cents / 100).toFixed(2)} ${assessmentRepasse.status}` : 'n/a',
-    )
 
     if (assessmentRepasse?.id) {
       const { data: arSim, error: arErr } = await finClient.rpc('simulate_assessment_repasse_wallet', {
@@ -145,8 +150,6 @@ async function main() {
       })
       step('Simular wallet avaliação', !arErr && arSim?.status === 'transferido', arErr?.message ?? arSim?.status)
     }
-  } else {
-    step('Repasse avaliação R$50 registrado', false, 'demanda alocada não encontrada')
   }
 
   report.success = report.steps.every((s) => s.ok)

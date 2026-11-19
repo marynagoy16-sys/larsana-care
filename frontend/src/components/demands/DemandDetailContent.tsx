@@ -15,8 +15,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { demandsService, type DemandDetail } from '@/services/demands'
 import { getActivePricingVersion, getPricingBundle } from '@/services/pricing'
 import {
-  ASSESSMENT_APPROVED_PAYOUT_CENTS,
-  ASSESSMENT_DECLINED_PAYOUT_CENTS,
   buildAvaliacaoSimulation,
   buildContinuidadeSimulation,
   findSessionPriceCents,
@@ -245,14 +243,15 @@ export function AvaliacaoSections({
             <div className="flex gap-3 items-start">
               <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
               <p>
-                <strong>Avaliação aprovada:</strong> {formatCurrency(ASSESSMENT_APPROVED_PAYOUT_CENTS)} no PIX em
-                7 dias e assume os atendimentos do(a) paciente (valor de adiantamento do primeiro ciclo).
+                <strong>Avaliação aprovada:</strong> adiantamento equivalente a 1 atendimento (valor do
+                atendimento × percentual da sua patente; Bronze no 1º ciclo: 60%). Pago no PIX em até 7 dias e
+                abatido do repasse do 1º ciclo.
               </p>
             </div>
             <div className="flex gap-3 items-start">
               <XCircle size={18} className="text-muted-foreground shrink-0 mt-0.5" />
               <p>
-                <strong>Avaliação recusada:</strong> {formatCurrency(ASSESSMENT_DECLINED_PAYOUT_CENTS)} em 30 dias.
+                <strong>Avaliação recusada:</strong> 60% do valor de 1 atendimento, pago em até 30 dias mediante NF.
               </p>
             </div>
           </div>
