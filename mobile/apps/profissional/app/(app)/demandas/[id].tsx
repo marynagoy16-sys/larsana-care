@@ -312,7 +312,7 @@ export default function DemandDetailScreen() {
                 <Text className="text-emerald-600 font-bold mt-0.5">✓</Text>
                 <Text className="text-xs leading-5 text-muted-foreground">
                   <Text className="font-bold text-foreground">Avaliação aprovada:</Text>{' '}
-                  adiantamento equivalente a 1 atendimento (valor do atendimento × percentual da sua patente; Bronze no 1º ciclo: 60%). Pago no PIX em até 7 dias e abatido do repasse do 1º ciclo.
+                  adiantamento equivalente a 1 atendimento do 1º ciclo (mesmo percentual de repasse do 1º ciclo, igual para todas as patentes). Pago no PIX em até 7 dias e abatido do repasse do 1º ciclo.
                 </Text>
               </View>
               <View className="flex-row gap-3 items-start">

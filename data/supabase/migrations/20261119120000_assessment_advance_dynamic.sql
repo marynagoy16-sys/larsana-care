@@ -5,8 +5,10 @@
 -- dinâmico = valor do atendimento (nível do paciente + região) × percentual.
 --
 -- Regras (confirmadas com o produto):
---   • Positivo (família aceita = continua): valor_atendimento × % da patente do PP,
---     COM exceção: patente BRONZE no 1º ciclo usa 60%. Prazo: 7 dias.
+--   • Positivo (família aceita = continua): equivale a 1 atendimento do 1º ciclo,
+--     ou seja valor_atendimento × % de repasse do 1º ciclo (retenção do 1º mês),
+--     igual para todas as patentes -> mesmo valor independentemente da patente.
+--     Prazo: 7 dias.
 --   • Negativo (não continua): valor_atendimento × 60% fixo (ignora patente). Prazo: 30 dias.
 --   • Timing: o adiantamento é criado/finalizado SÓ quando o desfecho é conhecido
 --     (em accept_assessment_proposal), não no aceite da demanda.
@@ -53,7 +55,8 @@ DECLARE
   v_region_id uuid;
   v_version_id uuid;
   v_unit_price integer;
-  v_patente public.pp_patente;
+  v_person_type text;
+  v_retention numeric;
   v_pct numeric;
 BEGIN
   SELECT * INTO v_assessment FROM public.initial_assessments WHERE id = p_assessment_id;
@@ -85,23 +88,26 @@ BEGIN
   END IF;
 
   IF p_outcome = 'negative' THEN
-    -- 60% fixo, independentemente da patente
+    -- 60% fixo (compensação pela avaliação sem continuidade)
     v_pct := 60;
   ELSE
-    -- Positivo: % da patente; exceção: BRONZE no 1º ciclo = 60%
-    SELECT patente INTO v_patente
+    -- Positivo: o adiantamento equivale a 1 atendimento do 1º ciclo.
+    -- O 1º ciclo usa o percentual de repasse do 1º mês (retenção do 1º mês),
+    -- igual para todas as patentes -> mesmo valor independentemente da patente.
+    SELECT person_type::text INTO v_person_type
     FROM public.professionals
     WHERE id = v_assessment.evaluator_professional_id;
 
-    IF v_patente IS NULL THEN
-      v_patente := 'ALUMINIO'::public.pp_patente;
+    SELECT fmr.larsana_percent INTO v_retention
+    FROM public.first_month_retention_rules fmr
+    WHERE fmr.version_id = v_version_id;
+
+    v_retention := COALESCE(v_retention, CASE WHEN v_person_type = 'PJ' THEN 30 ELSE 40 END);
+    IF v_person_type = 'PJ' AND v_retention = 40 THEN
+      v_retention := 30;
     END IF;
 
-    IF v_patente = 'BRONZE'::public.pp_patente THEN
-      v_pct := 60;
-    ELSE
-      v_pct := public.resolve_pp_percent_from_patente(v_patente);
-    END IF;
+    v_pct := 100 - v_retention;
   END IF;
 
   RETURN QUERY SELECT

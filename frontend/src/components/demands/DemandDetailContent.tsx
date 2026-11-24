@@ -243,9 +243,9 @@ export function AvaliacaoSections({
             <div className="flex gap-3 items-start">
               <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
               <p>
-                <strong>Avaliação aprovada:</strong> adiantamento equivalente a 1 atendimento (valor do
-                atendimento × percentual da sua patente; Bronze no 1º ciclo: 60%). Pago no PIX em até 7 dias e
-                abatido do repasse do 1º ciclo.
+                <strong>Avaliação aprovada:</strong> adiantamento equivalente a 1 atendimento do 1º ciclo
+                (mesmo percentual de repasse do 1º ciclo, igual para todas as patentes). Pago no PIX em até
+                7 dias e abatido do repasse do 1º ciclo.
               </p>
             </div>
             <div className="flex gap-3 items-start">
