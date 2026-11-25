@@ -20,6 +20,7 @@ import {
   Circle,
   Activity,
   PauseCircle,
+  UserMinus,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ import { cn } from '@/lib/utils'
 import { CancelSessionModal } from '@/components/cycles/CancelSessionModal'
 import { FinancialClosurePanel } from '@/components/cycles/FinancialClosurePanel'
 import { InitiatePauseModal } from '@/components/cycles/InitiatePauseModal'
+import { DiscontinueCareModal } from '@/components/cycles/DiscontinueCareModal'
 import { requiredString } from '@/schemas/common'
 
 interface MedicalRecordSummary {
@@ -614,6 +616,7 @@ export function CycleDetailPage() {
   const [addSessionOpen, setAddSessionOpen] = useState(false)
   const [cancelSession, setCancelSession] = useState<Session | null>(null)
   const [pauseModalOpen, setPauseModalOpen] = useState(false)
+  const [discontinueOpen, setDiscontinueOpen] = useState(false)
 
   const { data: cycle, isLoading, isFetching } = useQuery({
     queryKey: ['care_cycle_detail', id],
@@ -668,12 +671,25 @@ export function CycleDetailPage() {
             patientName={cycle.patients?.full_name}
             isFetching={isFetching}
           />
-          {['ativo', 'em_analise'].includes(cycle.status) && (
-            <Button variant="outline" size="sm" onClick={() => setPauseModalOpen(true)} className="shrink-0">
-              <PauseCircle size={14} className="mr-1.5" />
-              Registrar pausa
-            </Button>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {['ativo', 'em_pausa', 'em_analise'].includes(cycle.status) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDiscontinueOpen(true)}
+                className="shrink-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+              >
+                <UserMinus size={14} className="mr-1.5" />
+                Trocar profissional
+              </Button>
+            )}
+            {['ativo', 'em_analise'].includes(cycle.status) && (
+              <Button variant="outline" size="sm" onClick={() => setPauseModalOpen(true)} className="shrink-0">
+                <PauseCircle size={14} className="mr-1.5" />
+                Registrar pausa
+              </Button>
+            )}
+          </div>
         </div>
       </PageHeader>
 
@@ -754,6 +770,15 @@ export function CycleDetailPage() {
         open={pauseModalOpen}
         onOpenChange={setPauseModalOpen}
         cycleId={cycle.id}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['care_cycle_detail', id] })}
+      />
+
+      <DiscontinueCareModal
+        open={discontinueOpen}
+        onOpenChange={setDiscontinueOpen}
+        cycleId={cycle.id}
+        patientName={cycle.patients?.full_name}
+        professionalName={cycle.professionals?.full_name}
         onSuccess={() => queryClient.invalidateQueries({ queryKey: ['care_cycle_detail', id] })}
       />
       </CrudScrollPageLayout>

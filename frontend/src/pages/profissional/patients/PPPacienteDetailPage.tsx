@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { MapPin, ArrowLeft, ChevronRight, FileText } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { MapPin, ArrowLeft, ChevronRight, FileText, UserMinus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CrudScrollPageLayout } from '@/components/crud/list-page/CrudScrollPageLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -21,6 +21,8 @@ import { getPPPatientDetail, getPPPatientProntuario } from '@/services/ppPatient
 import { getPendingScheduleDemandForPatient } from '@/services/scheduling'
 import { PPPatientProntuarioSection } from '@/components/profissional/patients/PPPatientProntuarioSection'
 import { PPPatientSituationBadge } from '@/components/profissional/patients/PPPatientSituationBadge'
+import { DiscontinueCareModal } from '@/components/cycles/DiscontinueCareModal'
+import { getActiveCycleForDiscontinuation } from '@/services/careHandover'
 
 const FAMILY_RESPONSE_RESOLVED_STATUSES = new Set(['respondida_sim', 'respondida_nao', 'vencida'])
 
@@ -31,8 +33,10 @@ function isAwaitingFamilyAssessmentResponse(status: string) {
 export function PPPacienteDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const goBack = () => navigate('/profissional/pacientes')
   const [showClinicalSummary, setShowClinicalSummary] = useState(false)
+  const [discontinueOpen, setDiscontinueOpen] = useState(false)
 
   const { data: patient, isLoading } = useQuery({
     queryKey: ['pp', 'patient_detail', id],
@@ -49,6 +53,12 @@ export function PPPacienteDetailPage() {
   const { data: pendingScheduleDemand } = useQuery({
     queryKey: ['pp', 'patient_pending_schedule', id],
     queryFn: () => getPendingScheduleDemandForPatient(id!),
+    enabled: !!id,
+  })
+
+  const { data: activeCycle } = useQuery({
+    queryKey: ['pp', 'patient_active_cycle', id],
+    queryFn: () => getActiveCycleForDiscontinuation(id!),
     enabled: !!id,
   })
 
@@ -313,8 +323,44 @@ export function PPPacienteDetailPage() {
           </CascadeItem>
 
           {!showAssessmentAtTop ? assessmentRegisteredCard : null}
+
+          {activeCycle && patient.situation !== 'cancelled' ? (
+            <CascadeItem>
+              <div className="rounded-xl border border-border bg-card px-5 py-4">
+                <p className="text-sm font-medium text-foreground">Precisa deixar de atender?</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Se você não puder dar continuidade, registre a troca. O paciente volta para a fila de demandas para
+                  outro profissional assumir o mesmo ciclo, e você recebe pelas sessões já realizadas.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 text-destructive border-destructive/30 hover:bg-destructive/10"
+                  onClick={() => setDiscontinueOpen(true)}
+                >
+                  <UserMinus size={14} className="mr-1.5" />
+                  Solicitar troca de profissional
+                </Button>
+              </div>
+            </CascadeItem>
+          ) : null}
         </CascadeReveal>
       </CrudScrollPageLayout>
+
+      {activeCycle ? (
+        <DiscontinueCareModal
+          open={discontinueOpen}
+          onOpenChange={setDiscontinueOpen}
+          cycleId={activeCycle.id}
+          patientName={patient.full_name}
+          reasons={['mudanca_cidade', 'indisponibilidade', 'questao_clinica', 'outro']}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['pp', 'patient_detail', id] })
+            queryClient.invalidateQueries({ queryKey: ['pp', 'patient_active_cycle', id] })
+            navigate('/profissional/pacientes')
+          }}
+        />
+      ) : null}
     </>
   )
 }

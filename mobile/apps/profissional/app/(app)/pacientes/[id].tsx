@@ -1,11 +1,13 @@
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ArrowLeft, ChevronDown, ChevronUp, MapPin, PenLine } from 'lucide-react-native'
+import { ArrowLeft, ChevronDown, ChevronUp, MapPin, PenLine, UserMinus } from 'lucide-react-native'
 import { useState } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { getPPPatientDetail, getPPPatientProntuario, prontuarioContentPreview } from '@/services/ppPatients'
+import { getActivePpCycleForPatient } from '@/services/careHandover'
+import { DiscontinueCareModal } from '@/components/DiscontinueCareModal'
 import { formatDate } from '@/lib/formatters'
 
 function InfoTile({ label, value }: { label: string; value: string }) {
@@ -144,11 +146,19 @@ function ProntuarioCycleSection({
 
 export default function PacienteDetailScreen() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { id } = useLocalSearchParams<{ id: string }>()
+  const [discontinueOpen, setDiscontinueOpen] = useState(false)
 
   const { data, isLoading } = useQuery({
     queryKey: ['pp', 'patient', id],
     queryFn: () => getPPPatientDetail(id!),
+  })
+
+  const { data: activeCycle } = useQuery({
+    queryKey: ['pp', 'patient_active_cycle', id],
+    queryFn: () => getActivePpCycleForPatient(id!),
+    enabled: !!id,
   })
 
   const { data: prontuario, isLoading: prontuarioLoading } = useQuery({
@@ -327,7 +337,37 @@ export default function PacienteDetailScreen() {
             </View>
           )}
         </CardSection>
+
+        {activeCycle && !situationCancelled ? (
+          <View className="rounded-xl border border-border bg-card px-5 py-4">
+            <Text className="text-sm font-medium text-foreground">Precisa deixar de atender?</Text>
+            <Text className="mt-1 text-xs text-muted-foreground leading-relaxed">
+              Se você não puder dar continuidade, registre a troca. O paciente volta para a fila de demandas para
+              outro profissional assumir o mesmo ciclo, e você recebe pelas sessões já realizadas.
+            </Text>
+            <Pressable
+              onPress={() => setDiscontinueOpen(true)}
+              className="mt-3 flex-row items-center gap-2 self-start rounded-full border border-destructive/30 bg-destructive/5 px-4 py-2 active:opacity-80"
+            >
+              <UserMinus size={15} color="#dc2626" />
+              <Text className="text-sm font-medium text-destructive">Solicitar troca de profissional</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
+
+      {activeCycle ? (
+        <DiscontinueCareModal
+          visible={discontinueOpen}
+          onClose={() => setDiscontinueOpen(false)}
+          cycleId={activeCycle.id}
+          patientName={data.full_name}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['pp', 'patient_active_cycle', id] })
+            router.back()
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   )
 }
