@@ -33,11 +33,11 @@ export async function discontinuePatientCare(
   reasonCode: DiscontinueReasonCode,
   reasonText?: string,
 ): Promise<DiscontinueCareResult> {
-  const { data, error } = await supabase.rpc('discontinue_patient_care' as never, {
+  const { data, error } = await supabase.rpc('discontinue_patient_care', {
     p_cycle_id: cycleId,
     p_reason_code: reasonCode,
-    p_reason_text: reasonText && reasonText.trim() ? reasonText.trim() : null,
-  } as never)
+    p_reason_text: reasonText && reasonText.trim() ? reasonText.trim() : undefined,
+  })
   if (error) throw error
   return data as unknown as DiscontinueCareResult
 }

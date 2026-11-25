@@ -3279,6 +3279,14 @@ export type Database = {
         Args: { p_demand_id: string }
         Returns: Json
       }
+      discontinue_patient_care: {
+        Args: {
+          p_cycle_id: string
+          p_reason_code: string
+          p_reason_text?: string
+        }
+        Returns: Json
+      }
       auth_user_id: { Args: never; Returns: string }
       calculate_transfer_amount: {
         Args: { p_cycle_id: string }

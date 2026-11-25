@@ -5725,6 +5725,14 @@ export type Database = {
             Returns: Json
           }
       accept_demand: { Args: { p_demand_id: string }; Returns: Json }
+      discontinue_patient_care: {
+        Args: {
+          p_cycle_id: string
+          p_reason_code: string
+          p_reason_text?: string
+        }
+        Returns: Json
+      }
       add_business_days_from_date: {
         Args: { p_days: number; p_start: string }
         Returns: string
