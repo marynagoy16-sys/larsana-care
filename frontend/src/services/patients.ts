@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/database'
-import type { AddressStepValues, PatientWizardValues, ResponsibleStepValues } from '@/schemas/patient'
+import { reaisToCents, type AddressStepValues, type PatientWizardValues, type ResponsibleStepValues } from '@/schemas/patient'
 
 const PATIENT_DOCS_BUCKET = 'patient-documents'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -286,6 +286,8 @@ export async function createPatientWizard(
       technical_category: patient.technical_category ?? null,
       clinical_summary: patient.clinical_summary ?? null,
       is_valor_social: patient.is_valor_social,
+      valor_social_amount_cents: patient.is_valor_social ? reaisToCents(patient.valor_social_reais) : null,
+      payment_timing: patient.payment_timing,
       is_data_complete: true,
     } satisfies TablesInsert<'patients'>)
     .select()

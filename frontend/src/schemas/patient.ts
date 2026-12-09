@@ -11,6 +11,15 @@ import {
 import { isValidCpf } from '@/lib/validators'
 import { sanitizeCep, sanitizeCpf, sanitizeEmail, sanitizePhone, trimText } from '@/lib/sanitize'
 
+export function reaisToCents(value: string | null | undefined): number | null {
+  const trimmed = value?.trim() ?? ''
+  if (!trimmed) return null
+  const normalized = trimmed.replace(/\./g, '').replace(',', '.')
+  const num = Number(normalized)
+  if (!Number.isFinite(num) || num < 0) return null
+  return Math.round(num * 100)
+}
+
 
 export const patientCareStatusSchema = z.enum([
   'ATIVO',
@@ -48,6 +57,18 @@ export const patientStepSchema = z.object({
     .nullable(),
   clinical_summary: optionalString,
   is_valor_social: z.boolean().default(false),
+  valor_social_reais: z.string().optional().nullable(),
+  payment_timing: z.enum(['antecipado', 'pos_ciclo']).default('pos_ciclo'),
+}).superRefine((data, ctx) => {
+  if (!data.is_valor_social) return
+  const cents = reaisToCents(data.valor_social_reais)
+  if (cents == null || cents <= 0) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Informe o valor total do ciclo',
+      path: ['valor_social_reais'],
+    })
+  }
 })
 
 export const responsibleStepSchema = z.object({
@@ -175,6 +196,8 @@ export const patientEditSchema = z.object({
     .optional()
     .transform((value) => emptyToNull(value)),
   is_valor_social: z.boolean().default(false),
+  valor_social_reais: z.string().optional().nullable(),
+  payment_timing: z.enum(['antecipado', 'pos_ciclo']).default('pos_ciclo'),
   death_date: z
     .string()
     .nullable()
@@ -191,6 +214,16 @@ export const patientEditSchema = z.object({
       message: 'Informe a data do óbito',
       path: ['death_date'],
     })
+  }
+  if (data.is_valor_social) {
+    const cents = reaisToCents(data.valor_social_reais)
+    if (cents == null || cents <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Informe o valor total do ciclo',
+        path: ['valor_social_reais'],
+      })
+    }
   }
 })
 

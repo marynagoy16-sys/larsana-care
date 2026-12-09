@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FormActions } from '@/components/crud/FormActions'
 import { MaskedInput } from '@/components/forms/MaskedInput'
 import { CityRegionFields } from '@/components/forms/CityRegionFields'
-import { patientEditSchema, type PatientEditValues } from '@/schemas/patient'
+import { patientEditSchema, reaisToCents, type PatientEditValues } from '@/schemas/patient'
+import { centsToReaisInput } from '@/services/pricing'
 import { usePatient } from '@/hooks/queries/usePatients'
 import { useUpdatePatient } from '@/hooks/mutations/usePatientMutations'
 import { cancelOpenWorkForDeath, savePrimaryResponsibleContact } from '@/services/patients'
@@ -56,6 +57,8 @@ export function PatientEditPage() {
       technical_category: null,
       clinical_summary: '',
       is_valor_social: false,
+      valor_social_reais: '',
+      payment_timing: 'pos_ciclo',
       death_date: '',
       responsible_email: '',
       responsible_phone: '',
@@ -65,6 +68,7 @@ export function PatientEditPage() {
   const regionId = form.watch('region_id')
   const cityId = form.watch('city_id')
   const careStatus = form.watch('care_status')
+  const isValorSocial = form.watch('is_valor_social')
   const isDirty = form.formState.isDirty
   const loadedStamp = patient ? `${patient.id}:${patient.updated_at}` : null
 
@@ -88,6 +92,8 @@ export function PatientEditPage() {
       technical_category: patient.technical_category ?? null,
       clinical_summary: patient.clinical_summary ?? '',
       is_valor_social: patient.is_valor_social,
+      valor_social_reais: centsToReaisInput(patient.valor_social_amount_cents),
+      payment_timing: patient.payment_timing ?? 'pos_ciclo',
       death_date: patient.death_date ?? '',
       responsible_email: primaryResponsible?.email ?? '',
       responsible_phone: primaryResponsible?.phone ? applyMask('phone', primaryResponsible.phone) : '',
@@ -140,6 +146,8 @@ export function PatientEditPage() {
                 technical_category: values.technical_category,
                 clinical_summary: values.clinical_summary,
                 is_valor_social: values.is_valor_social,
+                valor_social_amount_cents: values.is_valor_social ? reaisToCents(values.valor_social_reais) : null,
+                payment_timing: values.payment_timing,
                 death_date: values.care_status === 'OBITO' ? values.death_date : null,
               },
             })
@@ -303,6 +311,39 @@ export function PatientEditPage() {
               </FormItem>
             )} />
           </div>
+          <FormField control={form.control} name="payment_timing" render={({ field }) => (
+            <FormItem>
+              <FormLabel>Momento do pagamento</FormLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                <SelectContent>
+                  <SelectItem value="pos_ciclo">Paga no final do ciclo</SelectItem>
+                  <SelectItem value="antecipado">Paga no começo do ciclo</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Vale para todos os ciclos deste paciente. Quem paga no começo pode ter desconto. Quem paga no final é cobrado 7 dias depois da última terapia.
+              </p>
+              <FormMessage />
+            </FormItem>
+          )} />
+          {isValorSocial ? (
+            <FormField control={form.control} name="valor_social_reais" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Valor social do ciclo (R$)</FormLabel>
+                <FormControl>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="1500,00"
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground">Total fixo de cada ciclo, no lugar da tabela de preços.</p>
+                <FormMessage />
+              </FormItem>
+            )} />
+          ) : null}
           <FormField control={form.control} name="attendance_period" render={({ field }) => (
             <FormItem>
               <FormLabel>Período de atendimento</FormLabel>

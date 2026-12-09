@@ -58,6 +58,28 @@ describe('patient schemas', () => {
     expect(result.data.suggested_weekly_frequency).toBe(2)
   })
 
+  it('exige o total do ciclo quando o paciente é valor social', () => {
+    const missing = patientEditSchema.safeParse({
+      full_name: 'Maria Silva',
+      patient_level: 'VALOR_SOCIAL',
+      care_status: 'ATIVO',
+      is_valor_social: true,
+      valor_social_reais: '',
+      payment_timing: 'pos_ciclo',
+    })
+    expect(missing.success).toBe(false)
+
+    const withValue = patientEditSchema.safeParse({
+      full_name: 'Maria Silva',
+      patient_level: 'VALOR_SOCIAL',
+      care_status: 'ATIVO',
+      is_valor_social: true,
+      valor_social_reais: '1.500,50',
+      payment_timing: 'pos_ciclo',
+    })
+    expect(withValue.success).toBe(true)
+  })
+
   it('exige data quando o status é óbito', () => {
     const missing = patientEditSchema.safeParse({
       full_name: 'Maria Silva',

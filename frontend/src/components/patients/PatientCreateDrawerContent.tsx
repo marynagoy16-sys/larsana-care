@@ -5,6 +5,7 @@ import { X, Check, Mail, Phone, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -40,6 +41,8 @@ const defaultValues: PatientWizardValues = {
     technical_category: null,
     clinical_summary: '',
     is_valor_social: false,
+    valor_social_reais: '',
+    payment_timing: 'pos_ciclo',
   },
   responsible: {
     full_name: '',
@@ -96,6 +99,7 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
   const regionId = form.watch('patient.region_id')
   const patientCityId = form.watch('patient.city_id')
   const patientName = form.watch('patient.full_name')
+  const isValorSocial = form.watch('patient.is_valor_social')
   const responsibleEmail = form.watch('responsible.email')
   const responsiblePhone = form.watch('responsible.phone')
 
@@ -360,6 +364,39 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
                     <FormMessage />
                   </FormItem>
                 )} />
+                <FormField control={form.control} name="patient.payment_timing" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Momento do pagamento</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        <SelectItem value="pos_ciclo">Paga no final do ciclo</SelectItem>
+                        <SelectItem value="antecipado">Paga no começo do ciclo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="patient.is_valor_social" render={({ field }) => (
+                  <FormItem className="flex items-center gap-3 space-y-0">
+                    <FormControl>
+                      <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+                    </FormControl>
+                    <FormLabel>Valor social</FormLabel>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                {isValorSocial ? (
+                  <FormField control={form.control} name="patient.valor_social_reais" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Valor social do ciclo (R$)</FormLabel>
+                      <FormControl>
+                        <Input inputMode="decimal" placeholder="1500,00" value={field.value ?? ''} onChange={field.onChange} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                ) : null}
                 <FormField control={form.control} name="patient.clinical_summary" render={({ field }) => (
                   <FormItem><FormLabel>Resumo clínico</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} rows={3} /></FormControl><FormMessage /></FormItem>
                 )} />

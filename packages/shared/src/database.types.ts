@@ -2260,6 +2260,7 @@ export type Database = {
           id: string
           is_data_complete: boolean
           is_valor_social: boolean
+          payment_timing: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at: string | null
           patient_level: Database["public"]["Enums"]["patient_level"]
           region_id: string | null
@@ -2284,6 +2285,7 @@ export type Database = {
           id?: string
           is_data_complete?: boolean
           is_valor_social?: boolean
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at?: string | null
           patient_level?: Database["public"]["Enums"]["patient_level"]
           region_id?: string | null
@@ -2308,6 +2310,7 @@ export type Database = {
           id?: string
           is_data_complete?: boolean
           is_valor_social?: boolean
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at?: string | null
           patient_level?: Database["public"]["Enums"]["patient_level"]
           region_id?: string | null

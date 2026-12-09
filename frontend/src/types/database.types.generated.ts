@@ -3218,6 +3218,7 @@ export type Database = {
           id: string
           is_data_complete: boolean
           is_valor_social: boolean
+          payment_timing: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at: string | null
           marital_status:
             | Database["public"]["Enums"]["patient_marital_status"]
@@ -3258,6 +3259,7 @@ export type Database = {
           id?: string
           is_data_complete?: boolean
           is_valor_social?: boolean
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at?: string | null
           marital_status?:
             | Database["public"]["Enums"]["patient_marital_status"]
@@ -3298,6 +3300,7 @@ export type Database = {
           id?: string
           is_data_complete?: boolean
           is_valor_social?: boolean
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at?: string | null
           marital_status?:
             | Database["public"]["Enums"]["patient_marital_status"]
