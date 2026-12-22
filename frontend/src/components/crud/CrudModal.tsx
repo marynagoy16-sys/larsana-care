@@ -43,7 +43,7 @@ export function CrudModal({
           sizeClass[size],
           isFormLayout
             ? 'flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0'
-            : size === 'full' && 'max-h-[90vh] overflow-y-auto',
+            : 'scrollbar-subtle max-h-[90vh] overflow-y-auto',
         )}
       >
         <DialogHeader className={cn(isFormLayout && 'shrink-0 border-b border-border px-6 py-4')}>

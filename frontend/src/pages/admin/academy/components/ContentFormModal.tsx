@@ -135,7 +135,7 @@ export function ContentFormModal({ open, onOpenChange, categoryId, content }: Co
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto min-h-0 pr-1">
+          <div className="scrollbar-subtle flex-1 overflow-y-auto min-h-0 pr-1">
             <AcademyContentFormFields
               form={form}
               contentType={contentType}

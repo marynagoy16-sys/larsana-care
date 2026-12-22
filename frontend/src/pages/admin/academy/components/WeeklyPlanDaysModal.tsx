@@ -117,7 +117,7 @@ export function WeeklyPlanDaysModal({ open, onOpenChange, plan, categoryId }: We
       layout="form"
     >
       <div className="flex flex-1 flex-col min-h-0">
-        <div className="flex-1 space-y-4 overflow-y-auto pr-1">
+        <div className="scrollbar-subtle flex-1 space-y-4 overflow-y-auto pr-1">
           {drafts.map((draft) => (
             <div key={draft.day_index} className="rounded-xl border border-border bg-card p-4 space-y-3">
               <p className="text-sm font-semibold">Dia {draft.day_index}</p>
