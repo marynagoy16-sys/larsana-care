@@ -162,11 +162,6 @@ export function PacientePropostaPage() {
   }
 
   const preview = previewQuery.data
-  const cycleSessionCount = selectedOption?.session_count ?? preview.proposed_session_count
-  const cycleTotalCents = selectedOption?.total_amount_cents ?? 0
-  const cycleUnitPriceCents = cycleSessionCount > 0
-    ? Math.round(cycleTotalCents / cycleSessionCount)
-    : 0
   const canAccept = acceptAnexoI && acceptAnexoII && Boolean(selectedOption)
 
   return (
@@ -191,9 +186,6 @@ export function PacientePropostaPage() {
           {selectedOption ? (
             <CascadeItem>
               <CycleLegalAcceptanceFields
-                sessionCount={cycleSessionCount}
-                unitPriceCents={cycleUnitPriceCents}
-                totalCents={cycleTotalCents}
                 acceptI={acceptAnexoI}
                 acceptII={acceptAnexoII}
                 onAcceptIChange={setAcceptAnexoI}
@@ -204,7 +196,7 @@ export function PacientePropostaPage() {
         </CascadeReveal>
       </CrudScrollPageLayout>
 
-      <div className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-[0_-4px_24px_rgba(0,0,0,0.06)]">
+      <div data-shell-action-bar className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-[0_-4px_24px_rgba(0,0,0,0.06)]">
         <div className="shell-content-x space-y-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button
             size="lg"
