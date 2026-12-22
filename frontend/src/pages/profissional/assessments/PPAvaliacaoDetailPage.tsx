@@ -40,6 +40,7 @@ type AssessmentDetail = {
   surgeries: unknown
   patients?: {
     full_name: string
+    care_status?: string | null
     region_id?: string | null
     regions?: { code: string; name: string } | null
     cities?: { name: string } | null
@@ -63,6 +64,7 @@ async function getPPAssessmentDetail(id: string): Promise<AssessmentDetail | nul
       prior_conditions, surgeries,
       patients (
         full_name,
+        care_status,
         region_id,
         regions ( code, name ),
         cities ( name ),

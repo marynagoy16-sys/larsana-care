@@ -1,8 +1,14 @@
-import { CheckCircle2, Circle, CircleDot } from 'lucide-react'
+import { CheckCircle2, Circle, CircleDot, Clock, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { patientLevelLabels, proposedSessionCountLabels } from '@/constants/labels'
 import { formatCurrency, formatDate } from '@/lib/formatters'
 import { businessDaysRemainingUntil, resolveFamilyResponseDeadline } from '@/lib/businessDays'
+import {
+  resolveAssessmentTrackingOutcome,
+  resolveTrackingStepStates,
+  type AssessmentTrackingOutcome,
+  type TrackingStepState,
+} from '@/lib/assessmentTracking'
 
 const TRACKING_STEPS = [
   { key: 'avaliacao_feita', label: 'Avaliação feita' },
@@ -11,20 +17,14 @@ const TRACKING_STEPS = [
   { key: 'resposta', label: 'Resposta da família' },
 ] as const
 
-const STATUS_ORDER = [
-  'avaliacao_feita',
-  'proposta_enviada',
-  'em_analise',
-  'respondida_sim',
-  'respondida_nao',
-  'vencida',
-] as const
-
 export type AssessmentTrackingData = {
   status: string
   createdAt: string
   proposalSentAt?: string | null
   responseDeadlineAt?: string | null
+  familyResponse?: string | null
+  respondedAt?: string | null
+  patientCareStatus?: string | null
   proposedSessionCount?: number
   proposedPatientLevel?: string
   totalAmountCents?: number | null
@@ -32,44 +32,104 @@ export type AssessmentTrackingData = {
   repasseTotalCents?: number | null
 }
 
-function resolveWorkflowIndex(status: string): number {
-  if (status === 'respondida_sim' || status === 'respondida_nao' || status === 'vencida') {
-    return 3
+function OutcomeFeedbackBanner({
+  outcome,
+  respondedAt,
+}: {
+  outcome: AssessmentTrackingOutcome
+  respondedAt?: string | null
+}) {
+  if (outcome === 'declined') {
+    return (
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3.5">
+        <XCircle size={18} className="mt-0.5 shrink-0 text-destructive" />
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-semibold text-destructive">
+            Proposta recusada pela família
+            {respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            A família optou por não iniciar o tratamento, portanto você não precisa continuar
+            aguardando. O repasse referente à avaliação realizada segue normalmente na aba Repasses.
+          </p>
+        </div>
+      </div>
+    )
   }
-  const idx = STATUS_ORDER.indexOf(status as (typeof STATUS_ORDER)[number])
-  return idx >= 0 ? Math.min(idx, 3) : 0
-}
 
-function resolveResponseLabel(status: string): string | null {
-  if (status === 'respondida_sim') return 'Família aceitou (SIM)'
-  if (status === 'respondida_nao') return 'Família recusou (NÃO)'
-  if (status === 'vencida') return 'Prazo vencido'
+  if (outcome === 'expired') {
+    return (
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+        <Clock size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+            Prazo de resposta encerrado
+          </p>
+          <p className="text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+            A família não respondeu dentro dos 5 dias úteis e o ciclo não foi iniciado, portanto não
+            é necessário continuar aguardando. Caso haja retomada, a gestão fará uma nova condução.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (outcome === 'cancelled') {
+    return (
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3.5">
+        <XCircle size={18} className="mt-0.5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-semibold text-foreground">Atendimento encerrado</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            O acompanhamento deste paciente foi encerrado pela gestão, não sendo necessário aguardar
+            resposta da proposta.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (outcome === 'accepted') {
+    return (
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+        <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+            Proposta aceita pela família
+            {respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
+          </p>
+          <p className="text-xs leading-relaxed text-emerald-800/90 dark:text-emerald-300/90">
+            A família confirmou o tratamento. Acompanhe o ciclo e os agendamentos pelo menu
+            Pacientes e Agenda.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return null
 }
 
-type StepState = 'locked' | 'unlocked' | 'done' | 'current'
-
-function resolveStepState(stepIndex: number, status: string): StepState {
-  const workflowIndex = resolveWorkflowIndex(status)
-  const hasAssessment = true
-
-  if (stepIndex === 0) {
-    if (workflowIndex === 0 && status === 'avaliacao_feita') return 'current'
-    return 'done'
+function StepIcon({ state }: { state: TrackingStepState }) {
+  if (state === 'done') return <CheckCircle2 size={20} className="text-emerald-600 shrink-0" />
+  if (state === 'current') return <CircleDot size={20} className="text-primary shrink-0" />
+  if (state === 'declined') return <XCircle size={20} className="text-destructive shrink-0" />
+  if (state === 'expired') {
+    return <Clock size={20} className="text-amber-600 dark:text-amber-400 shrink-0" />
   }
-
-  if (stepIndex === 1 || stepIndex === 2) {
-    if (!hasAssessment) return 'locked'
-    if (stepIndex < workflowIndex) return 'done'
-    if (stepIndex === workflowIndex) return 'current'
-    return 'locked'
-  }
-
-  if (workflowIndex >= 3) return 'current'
-  return 'locked'
+  if (state === 'cancelled') return <XCircle size={20} className="text-muted-foreground shrink-0" />
+  return <Circle size={20} className="text-muted-foreground/40 shrink-0" />
 }
 
-function StepDescription({ stepKey, data }: { stepKey: string; data: AssessmentTrackingData }) {
+function StepDescription({
+  stepKey,
+  data,
+  outcome,
+}: {
+  stepKey: string
+  data: AssessmentTrackingData
+  outcome: AssessmentTrackingOutcome
+}) {
   if (stepKey === 'avaliacao_feita') {
     return (
       <p className="text-xs text-muted-foreground mt-0.5">
@@ -101,6 +161,24 @@ function StepDescription({ stepKey, data }: { stepKey: string; data: AssessmentT
   }
 
   if (stepKey === 'em_analise') {
+    if (outcome === 'accepted' || outcome === 'declined') {
+      return (
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {data.respondedAt
+            ? `Análise concluída em ${formatDate(data.respondedAt)}`
+            : 'Análise concluída'}
+        </p>
+      )
+    }
+
+    if (outcome === 'expired') {
+      return (
+        <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+          Prazo de 5 dias úteis encerrado sem resposta
+        </p>
+      )
+    }
+
     const deadline = resolveFamilyResponseDeadline({
       responseDeadlineAt: data.responseDeadlineAt,
       proposalSentAt: data.proposalSentAt,
@@ -109,7 +187,7 @@ function StepDescription({ stepKey, data }: { stepKey: string; data: AssessmentT
     if (!deadline) {
       return (
         <p className="text-xs text-muted-foreground mt-0.5">
-          Família terá até 5 dias úteis para responder após o envio da proposta
+          Família tem até 5 dias úteis para responder após o envio da proposta
         </p>
       )
     }
@@ -117,8 +195,8 @@ function StepDescription({ stepKey, data }: { stepKey: string; data: AssessmentT
     const remaining = businessDaysRemainingUntil(deadline)
     if (remaining <= 0) {
       return (
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Família tinha até 5 dias úteis — prazo encerrado
+        <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+          Prazo de 5 dias úteis encerrado sem resposta
         </p>
       )
     }
@@ -132,63 +210,92 @@ function StepDescription({ stepKey, data }: { stepKey: string; data: AssessmentT
   }
 
   if (stepKey === 'resposta') {
-    const responseLabel = resolveResponseLabel(data.status)
-    if (!responseLabel) return null
-    return <p className="text-xs text-muted-foreground mt-0.5">{responseLabel}</p>
+    if (outcome === 'accepted') {
+      return (
+        <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
+          Família aceitou (SIM){data.respondedAt ? ` · ${formatDate(data.respondedAt)}` : ''}
+        </p>
+      )
+    }
+    if (outcome === 'declined') {
+      return (
+        <p className="text-xs text-destructive mt-0.5">
+          Família recusou (NÃO){data.respondedAt ? ` · ${formatDate(data.respondedAt)}` : ''}
+        </p>
+      )
+    }
+    if (outcome === 'expired') {
+      return (
+        <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+          Sem retorno da família dentro do prazo
+        </p>
+      )
+    }
+    if (outcome === 'cancelled') {
+      return (
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Atendimento encerrado pela gestão
+        </p>
+      )
+    }
   }
 
   return null
 }
 
 export function AssessmentTrackingTimeline({ data }: { data: AssessmentTrackingData }) {
-  return (
-    <div className="space-y-0">
-      {TRACKING_STEPS.map((step, index) => {
-        const state = resolveStepState(index, data.status)
-        const done = state === 'done'
-        const current = state === 'current'
-        const unlocked = state === 'unlocked'
-        const isLast = index === TRACKING_STEPS.length - 1
-        const showDescription = state === 'done' || state === 'current'
+  const outcome = resolveAssessmentTrackingOutcome(data)
+  const states = resolveTrackingStepStates(data)
 
-        return (
-          <div key={step.key} className="flex gap-3">
-            <div className="flex flex-col items-center">
-              {done ? (
-                <CheckCircle2 size={20} className="text-emerald-600 shrink-0" />
-              ) : current ? (
-                <CircleDot size={20} className="text-primary shrink-0" />
-              ) : unlocked ? (
-                <CircleDot size={20} className="text-muted-foreground shrink-0" />
-              ) : (
-                <Circle size={20} className="text-muted-foreground/40 shrink-0" />
-              )}
-              {!isLast && (
-                <div
-                  className={cn(
-                    'w-0.5 flex-1 min-h-[2rem] my-1',
-                    done ? 'bg-emerald-600/40' : unlocked || current ? 'bg-primary/25' : 'bg-border',
-                  )}
-                />
-              )}
-            </div>
-            <div className={cn('pb-6 min-w-0', isLast && 'pb-0')}>
-              <p
-                className={cn(
-                  'text-sm font-medium',
-                  current && 'text-primary',
-                  done && 'text-foreground',
-                  unlocked && 'text-foreground',
-                  state === 'locked' && 'text-muted-foreground',
+  return (
+    <div>
+      <OutcomeFeedbackBanner outcome={outcome} respondedAt={data.respondedAt} />
+
+      <div className="space-y-0">
+        {TRACKING_STEPS.map((step, index) => {
+          const state = states[index]
+          const isLast = index === TRACKING_STEPS.length - 1
+          const showDescription = state !== 'locked'
+
+          return (
+            <div key={step.key} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <StepIcon state={state} />
+                {!isLast && (
+                  <div
+                    className={cn(
+                      'w-0.5 flex-1 min-h-[2rem] my-1',
+                      state === 'done'
+                        ? 'bg-emerald-600/40'
+                        : state === 'current'
+                          ? 'bg-primary/25'
+                          : 'bg-border',
+                    )}
+                  />
                 )}
-              >
-                {step.label}
-              </p>
-              {showDescription && <StepDescription stepKey={step.key} data={data} />}
+              </div>
+              <div className={cn('pb-6 min-w-0', isLast && 'pb-0')}>
+                <p
+                  className={cn(
+                    'text-sm font-medium',
+                    state === 'current' && 'text-primary',
+                    state === 'done' && 'text-foreground',
+                    state === 'declined' && 'font-semibold text-destructive',
+                    state === 'expired' && 'font-semibold text-amber-700 dark:text-amber-300',
+                    state === 'cancelled' && 'font-semibold text-foreground',
+                    state === 'locked' && 'text-muted-foreground',
+                  )}
+                >
+                  {step.label}
+                </p>
+                {showDescription && (
+                  <StepDescription stepKey={step.key} data={data} outcome={outcome} />
+                )}
+              </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }

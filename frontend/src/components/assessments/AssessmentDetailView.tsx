@@ -11,6 +11,10 @@ import {
   parseSurgeries,
 } from '@/lib/assessmentPriorConditions'
 import { AssessmentTrackingTimeline, type AssessmentTrackingData } from '@/components/assessments/AssessmentTrackingTimeline'
+import {
+  getTrackingCardSubtitle,
+  resolveAssessmentTrackingOutcome,
+} from '@/lib/assessmentTracking'
 
 export type AssessmentDetailViewData = {
   status: string
@@ -18,6 +22,8 @@ export type AssessmentDetailViewData = {
   created_at: string
   proposal_sent_at?: string | null
   response_deadline_at?: string | null
+  family_response?: string | null
+  responded_at?: string | null
   suggested_weekly_frequency?: number | null
   proposed_weekly_frequency: number
   proposed_session_count: number
@@ -35,6 +41,7 @@ export type AssessmentDetailViewData = {
   clinical_content?: string | null
   patient?: {
     full_name?: string
+    care_status?: string | null
     regions?: { code: string; name: string } | null
     cities?: { name: string } | null
     patient_responsibles?: Array<{ full_name: string; is_primary: boolean }> | null
@@ -137,12 +144,17 @@ export function AssessmentDetailView({
     createdAt: data.created_at,
     proposalSentAt: data.proposal_sent_at,
     responseDeadlineAt: data.response_deadline_at,
+    familyResponse: data.family_response,
+    respondedAt: data.responded_at,
+    patientCareStatus: data.patient?.care_status,
     proposedSessionCount: data.proposed_session_count,
     proposedPatientLevel: data.proposed_patient_level,
     totalAmountCents: repasseTotalCents != null ? null : totalAmountCents,
     repasseTotalCents,
   }
 
+  const trackingOutcome = resolveAssessmentTrackingOutcome(trackingData)
+  const trackingSubtitle = getTrackingCardSubtitle(trackingOutcome)
   const regionLabel = formatRegionLabel(data)
 
   return (
@@ -152,7 +164,7 @@ export function AssessmentDetailView({
           <div className="shrink-0 min-h-[5.25rem] px-5 py-4 border-b border-border flex flex-col justify-center">
             <h3 className="font-semibold text-sm">Rastreio da proposta</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Acompanhe até a família responder SIM ou NÃO à proposta de tratamento.
+              {trackingSubtitle}
             </p>
           </div>
           <div className="flex flex-1 flex-col p-5">

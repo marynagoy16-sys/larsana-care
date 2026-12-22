@@ -9,9 +9,9 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ArrowLeft, CheckCircle, Circle, CircleDot } from 'lucide-react-native'
+import { ArrowLeft, CheckCircle, Circle, CircleDot, Clock, XCircle } from 'lucide-react-native'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { formatCurrency, formatDate, daysUntil } from '@/lib/formatters'
+import { formatCurrency, formatDate } from '@/lib/formatters'
 import {
   getAssessmentDetail,
   estimateAssessmentProposalTotalCents,
@@ -50,49 +50,190 @@ const TRACKING_STEPS = [
   { key: 'resposta', label: 'Resposta da família' },
 ] as const
 
-const STATUS_ORDER = ['avaliacao_feita', 'proposta_enviada', 'em_analise', 'respondida_sim', 'respondida_nao', 'vencida'] as const
+type TrackingOutcome =
+  | 'awaiting_send'
+  | 'in_review'
+  | 'accepted'
+  | 'declined'
+  | 'expired'
+  | 'cancelled'
 
-function resolveWorkflowIndex(status: string): number {
-  if (status === 'respondida_sim' || status === 'respondida_nao' || status === 'vencida') return 3
-  const idx = STATUS_ORDER.indexOf(status as (typeof STATUS_ORDER)[number])
-  return idx >= 0 ? Math.min(idx, 3) : 0
+type StepState = 'locked' | 'done' | 'current' | 'declined' | 'expired' | 'cancelled'
+
+const CANCELLED_CARE_STATUSES = new Set(['CANCELADO', 'OBITO'])
+
+function startOfDay(date: Date): Date {
+  const copy = new Date(date)
+  copy.setHours(0, 0, 0, 0)
+  return copy
 }
 
-type StepState = 'locked' | 'unlocked' | 'done' | 'current'
-
-function resolveStepState(stepIndex: number, status: string): StepState {
-  const workflowIndex = resolveWorkflowIndex(status)
-
-  if (stepIndex === 0) {
-    if (workflowIndex === 0 && status === 'avaliacao_feita') return 'current'
-    return 'done'
-  }
-
-  if (stepIndex === 1 || stepIndex === 2) {
-    if (stepIndex < workflowIndex) return 'done'
-    if (stepIndex === workflowIndex) return 'current'
-    return 'locked'
-  }
-
-  if (workflowIndex >= 3) return 'current'
-  return 'locked'
+function isBusinessDay(date: Date): boolean {
+  const day = date.getDay()
+  return day !== 0 && day !== 6
 }
 
-function resolveResponseLabel(status: string): string | null {
-  if (status === 'respondida_sim') return 'Família aceitou (SIM)'
-  if (status === 'respondida_nao') return 'Família recusou (NÃO)'
-  if (status === 'vencida') return 'Prazo vencido'
+function addBusinessDays(start: Date, businessDays: number): Date {
+  const current = startOfDay(start)
+  let added = 0
+  while (added < businessDays) {
+    current.setDate(current.getDate() + 1)
+    if (isBusinessDay(current)) added++
+  }
+  return current
+}
+
+function businessDaysRemainingUntil(deadline: Date): number {
+  const end = startOfDay(deadline)
+  const cursor = startOfDay(new Date())
+  if (cursor.getTime() > end.getTime()) return 0
+
+  let remaining = 0
+  while (cursor.getTime() <= end.getTime()) {
+    if (isBusinessDay(cursor)) remaining++
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return remaining
+}
+
+function resolveDeadline(data: AssessmentDetail): Date | null {
+  if (data.response_deadline_at) return startOfDay(new Date(data.response_deadline_at))
+  if (data.proposal_sent_at) return addBusinessDays(new Date(data.proposal_sent_at), 5)
+  return null
+}
+
+function resolveTrackingOutcome(data: AssessmentDetail): TrackingOutcome {
+  if (data.status === 'respondida_nao' || data.family_response === 'NAO') return 'declined'
+  if (data.status === 'respondida_sim' || data.family_response === 'SIM') return 'accepted'
+
+  const careStatus = data.patients?.care_status
+  if (careStatus && CANCELLED_CARE_STATUSES.has(careStatus)) return 'cancelled'
+  if (data.status === 'vencida') return 'expired'
+
+  if (data.status === 'proposta_enviada' || data.status === 'em_analise') {
+    const deadline = resolveDeadline(data)
+    if (deadline && businessDaysRemainingUntil(deadline) <= 0) return 'expired'
+    return 'in_review'
+  }
+
+  return 'awaiting_send'
+}
+
+function resolveStepStates(
+  data: AssessmentDetail,
+  outcome: TrackingOutcome,
+): [StepState, StepState, StepState, StepState] {
+  if (outcome === 'awaiting_send') return ['current', 'locked', 'locked', 'locked']
+  if (outcome === 'in_review') return ['done', 'done', 'current', 'locked']
+  if (outcome === 'accepted') return ['done', 'done', 'done', 'done']
+  if (outcome === 'declined') return ['done', 'done', 'done', 'declined']
+  if (outcome === 'expired') return ['done', 'done', 'done', 'expired']
+
+  const proposalWasSent =
+    Boolean(data.proposal_sent_at) ||
+    data.status === 'proposta_enviada' ||
+    data.status === 'em_analise'
+  return ['done', proposalWasSent ? 'done' : 'locked', 'locked', 'cancelled']
+}
+
+function getTrackingSubtitle(outcome: TrackingOutcome): string {
+  if (outcome === 'accepted') return 'Proposta aceita pela família.'
+  if (outcome === 'declined') return 'Proposta encerrada — a família optou por não iniciar o tratamento.'
+  if (outcome === 'expired') return 'Prazo de resposta encerrado sem retorno da família.'
+  if (outcome === 'cancelled') return 'Atendimento encerrado — não há resposta pendente.'
+  return 'Acompanhe até a família responder SIM ou NÃO à proposta de tratamento.'
+}
+
+function OutcomeFeedbackBanner({
+  outcome,
+  respondedAt,
+}: {
+  outcome: TrackingOutcome
+  respondedAt?: string | null
+}) {
+  if (outcome === 'declined') {
+    return (
+      <View className="mb-5 flex-row items-start gap-3 rounded-xl border border-red-200 bg-red-50/80 px-4 py-3.5">
+        <XCircle size={18} color="#dc2626" />
+        <View className="flex-1 gap-1">
+          <Text className="text-sm font-semibold text-red-700">
+            Proposta recusada pela família{respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
+          </Text>
+          <Text className="text-xs leading-relaxed text-red-900/80">
+            A família optou por não iniciar o tratamento, portanto você não precisa continuar aguardando. O repasse referente à avaliação realizada segue normalmente na aba Repasses.
+          </Text>
+        </View>
+      </View>
+    )
+  }
+
+  if (outcome === 'expired') {
+    return (
+      <View className="mb-5 flex-row items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3.5">
+        <Clock size={18} color="#d97706" />
+        <View className="flex-1 gap-1">
+          <Text className="text-sm font-semibold text-amber-900">Prazo de resposta encerrado</Text>
+          <Text className="text-xs leading-relaxed text-amber-800/90">
+            A família não respondeu dentro dos 5 dias úteis e o ciclo não foi iniciado, portanto não é necessário continuar aguardando. Caso haja retomada, a gestão fará uma nova condução.
+          </Text>
+        </View>
+      </View>
+    )
+  }
+
+  if (outcome === 'cancelled') {
+    return (
+      <View className="mb-5 flex-row items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3.5">
+        <XCircle size={18} color="#49796B" />
+        <View className="flex-1 gap-1">
+          <Text className="text-sm font-semibold text-foreground">Atendimento encerrado</Text>
+          <Text className="text-xs leading-relaxed text-muted-foreground">
+            O acompanhamento deste paciente foi encerrado pela gestão, não sendo necessário aguardar resposta da proposta.
+          </Text>
+        </View>
+      </View>
+    )
+  }
+
+  if (outcome === 'accepted') {
+    return (
+      <View className="mb-5 flex-row items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5">
+        <CheckCircle size={18} color="#059669" />
+        <View className="flex-1 gap-1">
+          <Text className="text-sm font-semibold text-emerald-900">
+            Proposta aceita pela família{respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
+          </Text>
+          <Text className="text-xs leading-relaxed text-emerald-800/90">
+            A família confirmou o tratamento. Acompanhe o ciclo e os agendamentos pelo menu Pacientes e Agenda.
+          </Text>
+        </View>
+      </View>
+    )
+  }
+
   return null
 }
 
 function StepIcon({ state }: { state: StepState }) {
   if (state === 'done') return <CheckCircle size={20} color="#059669" />
-  if (state === 'current') return <CircleDot size={20} color="#49796B" />
-  if (state === 'unlocked') return <CircleDot size={20} color="#49796B" />
+  if (state === 'current') return <CircleDot size={20} color="#095742" />
+  if (state === 'declined') return <XCircle size={20} color="#dc2626" />
+  if (state === 'expired') return <Clock size={20} color="#d97706" />
+  if (state === 'cancelled') return <XCircle size={20} color="#49796B" />
   return <Circle size={20} color="#D1D5DB" />
 }
 
-function StepDescription({ stepKey, data, totalAmountCents }: { stepKey: string; data: AssessmentDetail; totalAmountCents: number | null }) {
+function StepDescription({
+  stepKey,
+  data,
+  outcome,
+  totalAmountCents,
+}: {
+  stepKey: string
+  data: AssessmentDetail
+  outcome: TrackingOutcome
+  totalAmountCents: number | null
+}) {
   if (stepKey === 'avaliacao_feita') {
     return <Text className="text-xs text-muted-foreground">{formatDate(data.created_at)} · 1º atendimento registrado</Text>
   }
@@ -105,59 +246,116 @@ function StepDescription({ stepKey, data, totalAmountCents }: { stepKey: string;
     return <Text className="text-xs text-muted-foreground">{cycle} · {levelLabel} · {total}</Text>
   }
   if (stepKey === 'em_analise') {
-    if (!data.response_deadline_at) {
-      return <Text className="text-xs text-muted-foreground">Família terá até 5 dias úteis para responder após o envio da proposta</Text>
+    if (outcome === 'accepted' || outcome === 'declined') {
+      return (
+        <Text className="text-xs text-muted-foreground">
+          {data.responded_at ? `Análise concluída em ${formatDate(data.responded_at)}` : 'Análise concluída'}
+        </Text>
+      )
     }
-    const remaining = daysUntil(data.response_deadline_at)
+    if (outcome === 'expired') {
+      return <Text className="text-xs text-amber-700">Prazo de 5 dias úteis encerrado sem resposta</Text>
+    }
+    const deadline = resolveDeadline(data)
+    if (!deadline) {
+      return <Text className="text-xs text-muted-foreground">Família tem até 5 dias úteis para responder após o envio da proposta</Text>
+    }
+    const remaining = businessDaysRemainingUntil(deadline)
     if (remaining <= 0) {
-      return <Text className="text-xs text-muted-foreground">Família tinha até 5 dias úteis — prazo encerrado</Text>
+      return <Text className="text-xs text-amber-700">Prazo de 5 dias úteis encerrado sem resposta</Text>
     }
     const dayWord = remaining === 1 ? 'dia útil' : 'dias úteis'
     return <Text className="text-xs text-muted-foreground">Família tem até 5 dias úteis — restam {remaining} {dayWord}</Text>
   }
   if (stepKey === 'resposta') {
-    const response = resolveResponseLabel(data.status)
-    if (!response) return null
-    return <Text className="text-xs text-muted-foreground">{response}</Text>
+    if (outcome === 'accepted') {
+      return (
+        <Text className="text-xs text-emerald-700">
+          Família aceitou (SIM){data.responded_at ? ` · ${formatDate(data.responded_at)}` : ''}
+        </Text>
+      )
+    }
+    if (outcome === 'declined') {
+      return (
+        <Text className="text-xs text-red-600">
+          Família recusou (NÃO){data.responded_at ? ` · ${formatDate(data.responded_at)}` : ''}
+        </Text>
+      )
+    }
+    if (outcome === 'expired') {
+      return <Text className="text-xs text-amber-700">Sem retorno da família dentro do prazo</Text>
+    }
+    if (outcome === 'cancelled') {
+      return <Text className="text-xs text-muted-foreground">Atendimento encerrado pela gestão</Text>
+    }
   }
   return null
 }
 
-function TrackingTimeline({ data, totalAmountCents }: { data: AssessmentDetail; totalAmountCents: number | null }) {
-  return (
-    <View className="gap-0">
-      {TRACKING_STEPS.map((step, index) => {
-        const state = resolveStepState(index, data.status)
-        const done = state === 'done'
-        const current = state === 'current'
-        const isLast = index === TRACKING_STEPS.length - 1
-        const showDescription = done || current
+function TrackingTimeline({
+  data,
+  outcome,
+  totalAmountCents,
+}: {
+  data: AssessmentDetail
+  outcome: TrackingOutcome
+  totalAmountCents: number | null
+}) {
+  const states = resolveStepStates(data, outcome)
 
-        return (
-          <View key={step.key} className="flex-row gap-3">
-            <View className="items-center">
-              <StepIcon state={state} />
-              {!isLast && (
-                <View
-                  className={`w-0.5 flex-1 min-h-[2rem] my-1 ${
-                    done ? 'bg-emerald-600/40' : current ? 'bg-primary/25' : 'bg-border'
+  return (
+    <View>
+      <OutcomeFeedbackBanner outcome={outcome} respondedAt={data.responded_at} />
+
+      <View className="gap-0">
+        {TRACKING_STEPS.map((step, index) => {
+          const state = states[index]
+          const isLast = index === TRACKING_STEPS.length - 1
+          const showDescription = state !== 'locked'
+
+          return (
+            <View key={step.key} className="flex-row gap-3">
+              <View className="items-center">
+                <StepIcon state={state} />
+                {!isLast && (
+                  <View
+                    className={`w-0.5 flex-1 min-h-[2rem] my-1 ${
+                      state === 'done' ? 'bg-emerald-600/40' : state === 'current' ? 'bg-primary/25' : 'bg-border'
+                    }`}
+                  />
+                )}
+              </View>
+              <View className={`pb-6 min-w-0 flex-1 ${isLast ? 'pb-0' : ''}`}>
+                <Text
+                  className={`text-sm ${
+                    state === 'declined'
+                      ? 'font-semibold text-red-600'
+                      : state === 'expired'
+                        ? 'font-semibold text-amber-700'
+                        : state === 'cancelled'
+                          ? 'font-semibold text-foreground'
+                          : state === 'current'
+                            ? 'font-medium text-primary'
+                            : state === 'done'
+                              ? 'font-medium text-foreground'
+                              : 'font-medium text-muted-foreground'
                   }`}
-                />
-              )}
+                >
+                  {step.label}
+                </Text>
+                {showDescription && (
+                  <StepDescription
+                    stepKey={step.key}
+                    data={data}
+                    outcome={outcome}
+                    totalAmountCents={totalAmountCents}
+                  />
+                )}
+              </View>
             </View>
-            <View className={`pb-6 min-w-0 flex-1 ${isLast ? 'pb-0' : ''}`}>
-              <Text
-                className={`text-sm font-medium ${
-                  current ? 'text-primary' : done ? 'text-foreground' : state === 'locked' ? 'text-muted-foreground' : 'text-foreground'
-                }`}
-              >
-                {step.label}
-              </Text>
-              {showDescription && <StepDescription stepKey={step.key} data={data} totalAmountCents={totalAmountCents} />}
-            </View>
-          </View>
-        )
-      })}
+          )
+        })}
+      </View>
     </View>
   )
 }
@@ -271,6 +469,8 @@ export default function AvaliacaoDetailScreen() {
     ? (responsibles.find((r) => r.is_primary) ?? responsibles[0]).full_name
     : '—'
 
+  const trackingOutcome = resolveTrackingOutcome(assessment)
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
       <PageHeader>
@@ -285,8 +485,12 @@ export default function AvaliacaoDetailScreen() {
       </PageHeader>
 
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-8">
-        <CardSection title="Rastreio da proposta" subtitle="Acompanhe até a família responder SIM ou NÃO à proposta de tratamento.">
-          <TrackingTimeline data={assessment} totalAmountCents={totalAmountCents ?? null} />
+        <CardSection title="Rastreio da proposta" subtitle={getTrackingSubtitle(trackingOutcome)}>
+          <TrackingTimeline
+            data={assessment}
+            outcome={trackingOutcome}
+            totalAmountCents={totalAmountCents ?? null}
+          />
         </CardSection>
 
         <CardSection title="Dados clínicos" subtitle="Diagnóstico, comorbidades e mobilidade registrados na avaliação.">
