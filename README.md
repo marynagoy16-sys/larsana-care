@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Fisioterapia Domiciliar</strong><br />
-  Ecossistema de gestão de fisioterapia domiciliar (DELUMA) — ABC/SP.
+  Ecossistema de gestão de fisioterapia domiciliar (DELUMA) — ABC/SP
 </p>
 
 ---
