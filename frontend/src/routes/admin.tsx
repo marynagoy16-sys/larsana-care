@@ -1,6 +1,6 @@
-import { lazy } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useParams, type RouteObject } from 'react-router-dom'
+import { lazyWithReload as lazy } from '@/lib/appUpdate'
 import { RequireAuth } from '@/routes/guards/RequireAuth'
 import { RequireRole } from '@/routes/guards/RequireRole'
 import { NativeAdminGuard } from '@/routes/guards/NativeAdminGuard'

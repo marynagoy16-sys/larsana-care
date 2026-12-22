@@ -1,4 +1,8 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
+/// <reference types="vite-plugin-pwa/react" />
+
+declare const __APP_BUILD_VERSION__: string
 
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string

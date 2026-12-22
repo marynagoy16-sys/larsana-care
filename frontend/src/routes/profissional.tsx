@@ -1,5 +1,5 @@
-import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
+import { lazyWithReload as lazy } from '@/lib/appUpdate'
 import { RequireAuth } from '@/routes/guards/RequireAuth'
 import { RequireRole } from '@/routes/guards/RequireRole'
 import { RequireCredentialingGate } from '@/routes/guards/RequireCredentialingGate'

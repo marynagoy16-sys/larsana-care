@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router-dom'
-import { lazy } from 'react'
+import { lazyWithReload as lazy } from '@/lib/appUpdate'
 import { GuestOnly } from '@/routes/guards/GuestOnly'
 import { RequireAuth } from '@/routes/guards/RequireAuth'
 import { comingSoonElement } from '@/routes/createComingSoonElement'
