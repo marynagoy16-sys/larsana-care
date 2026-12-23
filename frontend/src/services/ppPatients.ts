@@ -16,6 +16,9 @@ export type PPPatientListItem = {
   suggested_weekly_frequency: number | null
   evaluation_pending: boolean
   latest_assessment_status: string | null
+  latest_assessment_proposal_sent_at: string | null
+  latest_assessment_response_deadline_at: string | null
+  latest_assessment_family_response: string | null
   latest_cycle_status: string | null
   latest_cycle_payment_status: string | null
   pending_evolution_count: number
@@ -33,7 +36,14 @@ export type PPPatientDetail = PPPatientListItem & {
   }> | null
   regions: { code: string; name: string } | null
   cities: { name: string } | null
-  initial_assessments: Array<{ id: string; status: string; created_at: string }> | null
+  initial_assessments: Array<{
+    id: string
+    status: string
+    created_at: string
+    proposal_sent_at: string | null
+    response_deadline_at: string | null
+    family_response: string | null
+  }> | null
 }
 
 const PATIENT_LIST_SELECT = `
@@ -48,11 +58,18 @@ const PATIENT_LIST_SELECT = `
   sex,
   suggested_weekly_frequency,
   allocated_professional_id,
-  initial_assessments ( id, status, created_at ),
+  initial_assessments ( id, status, created_at, proposal_sent_at, response_deadline_at, family_response ),
   care_cycles ( id, status, payment_status, cycle_number )
 `
 
-type AssessmentRow = { id: string; status: string; created_at: string }
+type AssessmentRow = {
+  id: string
+  status: string
+  created_at: string
+  proposal_sent_at?: string | null
+  response_deadline_at?: string | null
+  family_response?: string | null
+}
 type CycleRow = { id: string; status: string; payment_status: string; cycle_number: number }
 
 function pickLatestAssessment(assessments: AssessmentRow[] | null | undefined): AssessmentRow | null {
@@ -91,7 +108,7 @@ const PATIENT_DETAIL_SELECT = `
   patient_addresses (
     full_address, street, number, neighborhood, postal_code, is_primary
   ),
-  initial_assessments ( id, status, created_at ),
+  initial_assessments ( id, status, created_at, proposal_sent_at, response_deadline_at, family_response ),
   care_cycles ( id, status, payment_status, cycle_number )
 `
 
@@ -107,6 +124,9 @@ function buildPatientSituationFields(
   const situationInput = {
     evaluation_pending,
     latest_assessment_status: latestAssessment?.status ?? null,
+    latest_assessment_proposal_sent_at: latestAssessment?.proposal_sent_at ?? null,
+    latest_assessment_response_deadline_at: latestAssessment?.response_deadline_at ?? null,
+    latest_assessment_family_response: latestAssessment?.family_response ?? null,
     latest_cycle_status: latestCycle?.status ?? null,
     latest_cycle_payment_status: latestCycle?.payment_status ?? null,
     pending_evolution_count: pendingEvolutionCount,
@@ -116,6 +136,9 @@ function buildPatientSituationFields(
   return {
     evaluation_pending,
     latest_assessment_status: situationInput.latest_assessment_status,
+    latest_assessment_proposal_sent_at: situationInput.latest_assessment_proposal_sent_at,
+    latest_assessment_response_deadline_at: situationInput.latest_assessment_response_deadline_at,
+    latest_assessment_family_response: situationInput.latest_assessment_family_response,
     latest_cycle_status: situationInput.latest_cycle_status,
     latest_cycle_payment_status: situationInput.latest_cycle_payment_status,
     situation: resolvePPPatientSituation(situationInput),
@@ -157,6 +180,9 @@ export async function listPPPatients(): Promise<{ data: PPPatientListItem[]; cou
     const situationInput = {
       evaluation_pending,
       latest_assessment_status: latestAssessment?.status ?? null,
+      latest_assessment_proposal_sent_at: latestAssessment?.proposal_sent_at ?? null,
+      latest_assessment_response_deadline_at: latestAssessment?.response_deadline_at ?? null,
+      latest_assessment_family_response: latestAssessment?.family_response ?? null,
       latest_cycle_status: latestCycle?.status ?? null,
       latest_cycle_payment_status: latestCycle?.payment_status ?? null,
       pending_evolution_count,
@@ -176,6 +202,9 @@ export async function listPPPatients(): Promise<{ data: PPPatientListItem[]; cou
       suggested_weekly_frequency: row.suggested_weekly_frequency,
       evaluation_pending,
       latest_assessment_status: situationInput.latest_assessment_status,
+      latest_assessment_proposal_sent_at: situationInput.latest_assessment_proposal_sent_at,
+      latest_assessment_response_deadline_at: situationInput.latest_assessment_response_deadline_at,
+      latest_assessment_family_response: situationInput.latest_assessment_family_response,
       latest_cycle_status: situationInput.latest_cycle_status,
       latest_cycle_payment_status: situationInput.latest_cycle_payment_status,
       pending_evolution_count,
@@ -204,10 +233,44 @@ export async function getPPPatientDetail(id: string): Promise<PPPatientDetail | 
   const cycles = data.care_cycles as CycleRow[] | null
 
   return {
-    ...(data as Omit<PPPatientDetail, 'evaluation_pending' | 'latest_assessment_status' | 'latest_cycle_status' | 'latest_cycle_payment_status' | 'situation' | 'pending_evolution_count'>),
+    ...(data as Omit<
+      PPPatientDetail,
+      | 'evaluation_pending'
+      | 'latest_assessment_status'
+      | 'latest_assessment_proposal_sent_at'
+      | 'latest_assessment_response_deadline_at'
+      | 'latest_assessment_family_response'
+      | 'latest_cycle_status'
+      | 'latest_cycle_payment_status'
+      | 'situation'
+      | 'pending_evolution_count'
+    >),
     pending_evolution_count: 0,
     ...buildPatientSituationFields(data.care_status, assessments, cycles),
   }
+}
+
+export type PPPatientClinicalDocument = {
+  id: string
+  document_type: string
+  file_name: string | null
+  storage_path: string | null
+  created_at: string
+}
+
+export async function listPPPatientClinicalDocuments(
+  patientId: string,
+): Promise<PPPatientClinicalDocument[]> {
+  const { data, error } = await supabase
+    .from('patient_documents')
+    .select('id, document_type, file_name, storage_path, created_at')
+    .eq('patient_id', patientId)
+    .eq('visible_to_pp', true)
+    .neq('document_type', 'RG')
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []) as PPPatientClinicalDocument[]
 }
 
 export async function getPPProfessionalCrefito(): Promise<string | null> {

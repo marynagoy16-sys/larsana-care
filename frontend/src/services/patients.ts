@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { sanitizeStorageFileName } from '@/lib/sanitize'
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/database'
 import { reaisToCents, type AddressStepValues, type PatientWizardValues, type ResponsibleStepValues } from '@/schemas/patient'
 
@@ -117,10 +118,27 @@ export async function getPatient(id: string) {
   return data
 }
 
+export function defaultVisibleToPpForDocumentType(
+  documentType: Tables<'patient_documents'>['document_type'],
+): boolean {
+  return documentType === 'EXAME' || documentType === 'LAUDO'
+}
+
+export async function getPatientDocumentSignedUrl(storagePath: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(PATIENT_DOCS_BUCKET)
+    .createSignedUrl(storagePath, 3600)
+
+  if (error) throw error
+  if (!data?.signedUrl) throw new Error('Não foi possível abrir o documento.')
+  return data.signedUrl
+}
+
 export async function uploadPatientDocument(
   patientId: string,
   file: File,
   documentType: Tables<'patient_documents'>['document_type'],
+  visibleToPp?: boolean,
 ) {
   if (!ALLOWED_MIME.includes(file.type)) {
     throw new Error('Tipo de arquivo não permitido. Use PDF, JPEG, PNG ou WebP.')
@@ -130,7 +148,12 @@ export async function uploadPatientDocument(
   }
 
   const { data: { user } } = await supabase.auth.getUser()
-  const storagePath = `${patientId}/${Date.now()}-${file.name}`
+  const safeFileName = sanitizeStorageFileName(file.name)
+  const storagePath = `${patientId}/${Date.now()}-${safeFileName}`
+  const resolvedVisibleToPp =
+    documentType === 'RG'
+      ? false
+      : (visibleToPp ?? defaultVisibleToPpForDocumentType(documentType))
 
   const { error: uploadError } = await supabase.storage
     .from(PATIENT_DOCS_BUCKET)
@@ -146,7 +169,23 @@ export async function uploadPatientDocument(
       storage_path: storagePath,
       file_name: file.name,
       uploaded_by: user?.id ?? null,
+      visible_to_pp: resolvedVisibleToPp,
     })
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function updatePatientDocumentVisibility(
+  documentId: string,
+  visibleToPp: boolean,
+) {
+  const { data, error } = await supabase
+    .from('patient_documents')
+    .update({ visible_to_pp: visibleToPp })
+    .eq('id', documentId)
     .select()
     .single()
 
@@ -265,7 +304,11 @@ export async function upsertAddress(
 
 export async function createPatientWizard(
   values: PatientWizardValues,
-  pendingFiles: { file: File; document_type: Tables<'patient_documents'>['document_type'] }[] = [],
+  pendingFiles: {
+    file: File
+    document_type: Tables<'patient_documents'>['document_type']
+    visible_to_pp?: boolean
+  }[] = [],
 ) {
   const { patient, responsible, address } = values
   const geography = await resolveCityRegion(address.city_id)
@@ -322,7 +365,7 @@ export async function createPatientWizard(
   if (addressError) throw addressError
 
   for (const doc of pendingFiles) {
-    await uploadPatientDocument(createdPatient.id, doc.file, doc.document_type)
+    await uploadPatientDocument(createdPatient.id, doc.file, doc.document_type, doc.visible_to_pp)
   }
 
   return createdPatient

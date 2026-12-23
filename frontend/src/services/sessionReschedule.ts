@@ -107,6 +107,25 @@ export async function listPendingSubOffersForPatient(): Promise<SessionReschedul
   return (data ?? []) as SessionRescheduleRequest[]
 }
 
+export async function listSubOfferStatusesByIds(
+  requestIds: string[],
+): Promise<Map<string, RescheduleRequestStatus>> {
+  const uniqueIds = [...new Set(requestIds.filter(Boolean))]
+  const map = new Map<string, RescheduleRequestStatus>()
+  if (uniqueIds.length === 0) return map
+
+  const { data, error } = await supabase
+    .from('session_reschedule_requests')
+    .select('id, status')
+    .in('id', uniqueIds)
+
+  if (error) throw error
+  for (const row of data ?? []) {
+    map.set(row.id, row.status as RescheduleRequestStatus)
+  }
+  return map
+}
+
 export async function listPpRescheduleWindowsForProfessional(): Promise<SessionRescheduleRequest[]> {
   const { data, error } = await supabase
     .from('session_reschedule_requests')

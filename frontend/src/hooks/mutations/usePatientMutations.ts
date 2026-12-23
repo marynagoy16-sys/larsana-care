@@ -20,7 +20,11 @@ export function useCreatePatient() {
       pendingFiles = [],
     }: {
       values: PatientWizardValues
-      pendingFiles?: { file: File; document_type: import('@/types/database').Tables<'patient_documents'>['document_type'] }[]
+      pendingFiles?: {
+        file: File
+        document_type: import('@/types/database').Tables<'patient_documents'>['document_type']
+        visible_to_pp?: boolean
+      }[]
     }) => createPatientWizard(values, pendingFiles),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: patientKeys.all })

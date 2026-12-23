@@ -62,6 +62,11 @@ const TransferDetailPage = lazy(() =>
 const SubRepasseDetailPage = lazy(() =>
   import('@/pages/admin/finance/SubRepasseDetailPage').then((m) => ({ default: m.SubRepasseDetailPage })),
 )
+const AssessmentRepasseDetailPage = lazy(() =>
+  import('@/pages/admin/finance/AssessmentRepasseDetailPage').then((m) => ({
+    default: m.AssessmentRepasseDetailPage,
+  })),
+)
 const CaixaPage = lazy(() =>
   import('@/pages/admin/finance/CaixaPage').then((m) => ({ default: m.CaixaPage })),
 )
@@ -163,6 +168,7 @@ export const adminRoutes: RouteObject[] = [
       { path: 'cobrancas/:id', element: staffRoute(<ChargeDetailPage />, financeiroRoles) },
       { path: 'repasses', element: staffRoute(<TransfersPage />, financeiroRoles) },
       { path: 'repasses/sub/:id', element: staffRoute(<SubRepasseDetailPage />, financeiroRoles) },
+      { path: 'repasses/avaliacao/:id', element: staffRoute(<AssessmentRepasseDetailPage />, financeiroRoles) },
       { path: 'repasses/:id', element: staffRoute(<TransferDetailPage />, financeiroRoles) },
       { path: 'caixa', element: staffRoute(<CaixaPage />, financeiroRoles) },
       { path: 'exportacao-deluma', element: <Navigate to="/admin/caixa" replace /> },

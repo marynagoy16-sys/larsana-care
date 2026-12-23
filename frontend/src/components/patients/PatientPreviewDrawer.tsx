@@ -12,19 +12,29 @@ import {
   Check,
   ChevronRight,
   Stethoscope,
+  ExternalLink,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/checkbox'
 import { usePatient } from '@/hooks/queries/usePatients'
 import { formatCpf, formatDate, formatDateTime, formatPhone } from '@/lib/formatters'
+import { mapSupabaseError } from '@/lib/supabase-errors'
 import { attendancePeriodLabels, careStatusLabels, getPpTechnicalCategoryLabel, patientDocumentTypeLabels, patientLevelLabels } from '@/constants/labels'
 import { ResponsibleFormModal } from '@/components/patients/ResponsibleFormModal'
 import { AddressFormModal } from '@/components/patients/AddressFormModal'
 import { DocumentUploadModal } from '@/components/patients/DocumentUploadModal'
-import { useDeletePatientDocument } from '@/hooks/mutations/usePatientSubMutations'
+import {
+  useDeletePatientDocument,
+  useUpdatePatientDocumentVisibility,
+} from '@/hooks/mutations/usePatientSubMutations'
+import { getPatientDocumentSignedUrl } from '@/services/patients'
 import type { Tables } from '@/types/database'
 import { PatientCreateDrawerContent } from '@/components/patients/PatientCreateDrawerContent'
 import {
@@ -95,6 +105,21 @@ export function PatientPreviewDrawer({
   const isCreate = mode === 'create'
   const { data: patient, isLoading } = usePatient(patientId ?? undefined, open && !isCreate && !!patientId)
   const deleteDoc = useDeletePatientDocument(patientId ?? '')
+  const updateDocVisibility = useUpdatePatientDocumentVisibility(patientId ?? '')
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null)
+
+  const handleOpenDocument = async (doc: Tables<'patient_documents'>) => {
+    if (!doc.storage_path) return
+    setOpeningDocId(doc.id)
+    try {
+      const url = await getPatientDocumentSignedUrl(doc.storage_path)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      toast.error(mapSupabaseError(error instanceof Error ? error : null))
+    } finally {
+      setOpeningDocId(null)
+    }
+  }
 
   const [responsibleOpen, setResponsibleOpen] = useState(false)
   const [addressOpen, setAddressOpen] = useState(false)
@@ -109,10 +134,10 @@ export function PatientPreviewDrawer({
 
   const pendingTasks = patient
     ? [
-        !patient.is_data_complete && { id: 'data', title: 'Completar cadastro', desc: 'Preencha todos os dados obrigatórios do paciente.' },
-        !patient.allocated_professional_id && { id: 'pp', title: 'Alocar profissional', desc: 'Defina o PP responsável pelo tratamento domiciliar.' },
-        documents.length === 0 && { id: 'docs', title: 'Enviar documentos', desc: 'RG, laudos ou exames do paciente.' },
-      ].filter(Boolean) as { id: string; title: string; desc: string }[]
+        !patient.is_data_complete && { id: 'data', title: 'Completar cadastro', desc: 'Preencha todos os dados obrigatórios do paciente.', owner: 'Gestão' },
+        !patient.allocated_professional_id && { id: 'pp', title: 'Alocar profissional', desc: 'Defina o PP responsável pelo tratamento domiciliar.', owner: 'Gestão' },
+        documents.length === 0 && { id: 'docs', title: 'Enviar documentos', desc: 'RG, laudos ou exames do paciente.', owner: 'Responsável / PP / Gestão' },
+      ].filter(Boolean) as { id: string; title: string; desc: string; owner: string }[]
     : []
 
   return (
@@ -292,7 +317,7 @@ export function PatientPreviewDrawer({
                           <div className="px-3 py-2 bg-muted/40 border-t border-border flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                             <span>Prioridade: Normal</span>
                             <span>·</span>
-                            <span>Responsável: Gestão</span>
+                            <span>Responsável: {task.owner}</span>
                           </div>
                         </div>
                       ))}
@@ -396,24 +421,74 @@ export function PatientPreviewDrawer({
 
                   {documents.length > 0 && (
                     <ul className="space-y-2">
-                      {documents.map((doc) => (
-                        <li key={doc.id} className="flex items-center justify-between text-sm border border-border rounded-lg px-3 py-2">
-                          <div className="min-w-0">
-                            <span className="font-medium truncate block">{doc.file_name ?? 'Sem nome'}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {patientDocumentTypeLabels[doc.document_type] ?? doc.document_type}
-                            </span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 shrink-0"
-                            onClick={() => deleteDoc.mutate(doc.id)}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        </li>
-                      ))}
+                      {documents.map((doc) => {
+                        const isPersonalDoc = doc.document_type === 'RG'
+                        const isVisibleToPp = !isPersonalDoc && Boolean(doc.visible_to_pp)
+                        return (
+                          <li key={doc.id} className="flex items-center justify-between gap-2 text-sm border border-border rounded-lg px-3 py-2">
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium truncate block">{doc.file_name ?? 'Sem nome'}</span>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs text-muted-foreground">
+                                  {patientDocumentTypeLabels[doc.document_type] ?? doc.document_type}
+                                </span>
+                                <Badge
+                                  variant={isVisibleToPp ? 'default' : 'muted'}
+                                  className="h-5 px-1.5 text-[10px]"
+                                >
+                                  {isVisibleToPp ? 'Visível ao PP' : 'Só gestão'}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {doc.storage_path ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  title="Abrir documento"
+                                  aria-label="Abrir documento"
+                                  disabled={openingDocId === doc.id}
+                                  onClick={() => void handleOpenDocument(doc)}
+                                >
+                                  <ExternalLink size={14} />
+                                </Button>
+                              ) : null}
+                              {!isPersonalDoc ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  title={isVisibleToPp ? 'Ocultar do profissional (PP)' : 'Liberar para o profissional (PP)'}
+                                  aria-label={isVisibleToPp ? 'Ocultar do profissional (PP)' : 'Liberar para o profissional (PP)'}
+                                  disabled={updateDocVisibility.isPending}
+                                  onClick={() =>
+                                    updateDocVisibility.mutate({
+                                      documentId: doc.id,
+                                      visibleToPp: !isVisibleToPp,
+                                    })
+                                  }
+                                >
+                                  {isVisibleToPp ? <Eye size={14} className="text-primary" /> : <EyeOff size={14} className="text-muted-foreground" />}
+                                </Button>
+                              ) : null}
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                title="Remover documento"
+                                aria-label="Remover documento"
+                                onClick={() => deleteDoc.mutate(doc.id)}
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            </div>
+                          </li>
+                        )
+                      })}
                     </ul>
                   )}
 

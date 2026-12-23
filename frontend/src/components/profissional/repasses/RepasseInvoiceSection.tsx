@@ -13,10 +13,12 @@ import {
 } from '@/services/ppTransfers'
 
 type RepasseInvoiceSectionProps = {
-  transferId: string
+  transferId?: string
   status: TransferStatus
   amountCents: number
   invoice: PPRepasseInvoice | null
+  rejectionNotes?: string | null
+  onUploadFile?: (file: File) => Promise<void>
   onUploaded: () => void
 }
 
@@ -25,13 +27,19 @@ export function RepasseInvoiceSection({
   status,
   amountCents,
   invoice,
+  rejectionNotes,
+  onUploadFile,
   onUploaded,
 }: RepasseInvoiceSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [openingInvoice, setOpeningInvoice] = useState(false)
 
   const uploadMutation = useMutation({
-    mutationFn: (file: File) => uploadPPTransferInvoice(transferId, file, invoice?.storage_path),
+    mutationFn: (file: File) => {
+      if (onUploadFile) return onUploadFile(file)
+      if (!transferId) throw new Error('Repasse não identificado')
+      return uploadPPTransferInvoice(transferId, file, invoice?.storage_path)
+    },
     onSuccess: () => {
       toast.success('Nota fiscal enviada. Aguarde a validação da Larsana.')
       onUploaded()
@@ -76,6 +84,11 @@ export function RepasseInvoiceSection({
                 <span className="font-medium text-foreground">{formatCurrency(amountCents)}</span>{' '}
                 referente a este repasse e anexe o arquivo para liberar o pagamento.
               </p>
+              {rejectionNotes ? (
+                <p className="mt-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                  Nota anterior recusada: {rejectionNotes}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-muted-foreground">PDF, JPEG ou PNG · máx. 10 MB</p>
             </div>
 

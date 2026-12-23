@@ -56,10 +56,12 @@ import {
   npsSurveysService,
 } from '@/services/index'
 import {
+  listAssessmentRepassesStaff,
   listSubRepassesStaff,
   listStaffCycleTransfers,
   formatRepasseWaitingLabel,
   transferHasInvoice,
+  type AssessmentRepasseDetail,
   type SubRepasseDetail,
   type TransferListItem,
 } from '@/services/transfers'
@@ -777,18 +779,19 @@ export function ChargesPage() {
 
 export function TransfersPage() {
   const navigate = useNavigate()
-  const [kind, setKind] = useState<'ciclo' | 'sub'>('ciclo')
+  const [kind, setKind] = useState<'ciclo' | 'sub' | 'avaliacao'>('ciclo')
   const [statusFilter, setStatusFilter] = useState<'all' | TransferStatus>('all')
   const [subSearch, setSubSearch] = useState('')
 
   const kindSelect = (
-    <Select value={kind} onValueChange={(value) => setKind(value as 'ciclo' | 'sub')}>
-      <SelectTrigger className="h-9 w-[132px] shrink-0">
+    <Select value={kind} onValueChange={(value) => setKind(value as 'ciclo' | 'sub' | 'avaliacao')}>
+      <SelectTrigger className="h-9 w-[140px] shrink-0">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="ciclo">Ciclo</SelectItem>
         <SelectItem value="sub">SUB avulso</SelectItem>
+        <SelectItem value="avaliacao">Avaliação</SelectItem>
       </SelectContent>
     </Select>
   )
@@ -821,6 +824,58 @@ export function TransfersPage() {
     queryFn: listSubRepassesStaff,
     enabled: kind === 'sub',
   })
+
+  const {
+    data: assessmentRows,
+    isLoading: assessmentLoading,
+    isFetching: assessmentFetching,
+    refetch: refetchAssessment,
+  } = useQuery({
+    queryKey: ['assessment-repasses'],
+    queryFn: listAssessmentRepassesStaff,
+    enabled: kind === 'avaliacao',
+  })
+
+  const filteredAssessmentRows = useMemo(() => {
+    if (!assessmentRows?.length) return []
+    let rows = assessmentRows
+    if (statusFilter !== 'all') {
+      rows = rows.filter((row) => row.status === statusFilter)
+    }
+    const query = subSearch.trim().toLowerCase()
+    if (!query) return rows
+    return rows.filter((row) => {
+      const haystack = [
+        row.professionals?.full_name,
+        row.patients?.full_name,
+        row.outcome === 'negative' ? 'av negativa avaliacao negativa' : 'avaliacao',
+        row.status,
+        TRANSFER_STATUS_LABELS[row.status],
+        formatCurrency(row.amount_cents),
+        formatDateTime(row.created_at),
+        row.due_date ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(query)
+    })
+  }, [assessmentRows, subSearch, statusFilter])
+
+  const assessmentStatCards = useMemo(() => {
+    const allRows = assessmentRows ?? []
+    const cards = buildEntityListStats(allRows, filteredAssessmentRows, {
+      title: 'Repasses',
+      search: subSearch || (statusFilter !== 'all' ? statusFilter : ''),
+      page: 0,
+      pageSize: Math.max(filteredAssessmentRows.length, 1),
+      pageCount: filteredAssessmentRows.length,
+    })
+    if (cards.length > 0) {
+      return [{ ...cards[0], footer: 'Repasses de avaliação (negativa / adiantamento)' }, ...cards.slice(1)]
+    }
+    return cards
+  }, [assessmentRows, filteredAssessmentRows, subSearch, statusFilter])
 
   const filteredSubRows = useMemo(() => {
     if (!subRows?.length) return []
@@ -863,6 +918,78 @@ export function TransfersPage() {
     }
     return cards
   }, [subRows, filteredSubRows, subSearch, statusFilter])
+
+  if (kind === 'avaliacao') {
+    return (
+      <CrudListPageLayout>
+        <div className="space-y-4">
+          <StatsCardRow cards={assessmentStatCards} columns={4} isLoading={assessmentLoading} />
+          <ListToolbar
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Pesquisar repasses de avaliação..."
+            searchAccessory={toolbarFilters}
+            onRefresh={() => void refetchAssessment()}
+            isRefreshing={assessmentFetching}
+          />
+          {assessmentLoading ? (
+            <p className="text-sm text-muted-foreground">Carregando repasses de avaliação…</p>
+          ) : filteredAssessmentRows.length === 0 ? (
+            <CrudEmptyState
+              message={
+                subSearch.trim() || statusFilter !== 'all'
+                  ? 'Nenhum repasse de avaliação encontrado com os filtros atuais.'
+                  : 'Nenhum repasse de avaliação registrado.'
+              }
+              muted
+            />
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-border bg-card divide-y divide-border">
+              {filteredAssessmentRows.map((row: AssessmentRepasseDetail) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => navigate(`/admin/repasses/avaliacao/${row.id}`)}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium tabular-nums">
+                        {formatCurrency(row.amount_cents)}
+                      </p>
+                      <Badge
+                        variant="secondary"
+                        className={
+                          row.outcome === 'negative'
+                            ? 'bg-rose-100 text-rose-900 dark:bg-rose-950/40 dark:text-rose-300 text-[10px]'
+                            : 'text-[10px]'
+                        }
+                      >
+                        {row.outcome === 'negative' ? 'Av. negativa' : 'Avaliação'}
+                      </Badge>
+                      <RepasseStatusBadge
+                        status={row.status}
+                        label={TRANSFER_STATUS_LABELS[row.status] ?? row.status}
+                      />
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {row.patients?.full_name ?? 'Paciente'} ·{' '}
+                      {row.professionals?.full_name ?? 'Profissional'}
+                      {row.due_date ? ` · Prazo ${formatDate(row.due_date)}` : ''}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                      Gerado {formatDateTime(row.created_at)}
+                      {row.transferred_at ? ` · Transferido ${formatDateTime(row.transferred_at)}` : ''}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </CrudListPageLayout>
+    )
+  }
 
   if (kind === 'sub') {
     return (

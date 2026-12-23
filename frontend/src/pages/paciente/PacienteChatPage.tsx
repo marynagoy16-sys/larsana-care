@@ -17,7 +17,10 @@ import {
 } from '@/services/patientChat'
 import { patientPortalQueryKeys } from '@/services/patientPortal'
 import { listPendingSchedulingProposalsForPatient } from '@/services/scheduling'
-import { listPendingSubOffersForPatient } from '@/services/sessionReschedule'
+import {
+  listPendingSubOffersForPatient,
+  listSubOfferStatusesByIds,
+} from '@/services/sessionReschedule'
 import { listSessionReminderStates } from '@/services/sessionReminderChat'
 import { formatDateTime } from '@/lib/formatters'
 
@@ -57,6 +60,26 @@ export function PacienteChatPage() {
   } = useQuery({
     queryKey: ['paciente', 'sub_offers', 'chat'],
     queryFn: listPendingSubOffersForPatient,
+  })
+
+  const subOfferRequestIds = useMemo(
+    () =>
+      messages
+        .filter(
+          (message) =>
+            message.sender_role !== 'paciente'
+            && message.template_code !== 'sub_offer_expired'
+            && message.template_code !== 'sub_unclaimed'
+            && typeof message.payload?.request_id === 'string',
+        )
+        .map((message) => message.payload?.request_id as string),
+    [messages],
+  )
+
+  const { data: subOfferStatuses = new Map() } = useQuery({
+    queryKey: ['paciente', 'sub_offers', 'statuses', subOfferRequestIds],
+    queryFn: () => listSubOfferStatusesByIds(subOfferRequestIds),
+    enabled: subOfferRequestIds.length > 0,
   })
 
   const reminderSessionIds = useMemo(
@@ -226,6 +249,15 @@ export function PacienteChatPage() {
                           highlighted={linkedSubOffer.id === highlightRequestId}
                           onUpdated={refreshScheduling}
                         />
+                      </div>
+                    ) : requestId
+                      && !isPatient
+                      && message.template_code !== 'sub_offer_expired'
+                      && message.template_code !== 'sub_unclaimed'
+                      && subOfferStatuses.get(requestId) === 'expired' ? (
+                      <div className="rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
+                        Prazo encerrado para escolha de substituto — o horário original já passou.
+                        Seu profissional enviará novas opções de remarcação.
                       </div>
                     ) : null}
                   </div>

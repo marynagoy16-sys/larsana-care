@@ -67,6 +67,7 @@ const defaultValues: PatientWizardValues = {
 interface PendingDoc {
   file: File
   document_type: Tables<'patient_documents'>['document_type']
+  visible_to_pp: boolean
 }
 
 interface PatientCreateDrawerContentProps {
@@ -84,7 +85,8 @@ const stepFields: Record<CreateFormStepId, (keyof PatientWizardValues)[]> = {
 export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreateDrawerContentProps) {
   const [step, setStep] = useState<CreateFormStepId>('patient')
   const [pendingDocs, setPendingDocs] = useState<PendingDoc[]>([])
-  const [docType, setDocType] = useState<Tables<'patient_documents'>['document_type']>('OUTRO')
+  const [docType, setDocType] = useState<Tables<'patient_documents'>['document_type']>('EXAME')
+  const [docVisibleToPp, setDocVisibleToPp] = useState(true)
   const createPatient = useCreatePatient()
   const { data: regions = [] } = useRegions()
   const { data: allCities = [] } = useAllCities()
@@ -146,7 +148,8 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
   const handleAddDoc = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setPendingDocs((prev) => [...prev, { file, document_type: docType }])
+    const visible = docType === 'RG' ? false : docVisibleToPp
+    setPendingDocs((prev) => [...prev, { file, document_type: docType, visible_to_pp: visible }])
     e.target.value = ''
   }
 
@@ -461,7 +464,14 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
                   <div className="flex flex-wrap gap-3 items-end">
                     <div className="space-y-1">
                       <label className="text-sm font-medium">Tipo</label>
-                      <Select value={docType} onValueChange={(v) => setDocType(v as Tables<'patient_documents'>['document_type'])}>
+                      <Select
+                        value={docType}
+                        onValueChange={(v) => {
+                          const next = v as Tables<'patient_documents'>['document_type']
+                          setDocType(next)
+                          setDocVisibleToPp(next === 'EXAME' || next === 'LAUDO')
+                        }}
+                      >
                         <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {Object.entries(patientDocumentTypeLabels).map(([k, v]) => (
@@ -475,11 +485,29 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
                       <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleAddDoc} />
                     </div>
                   </div>
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox
+                      checked={docType === 'RG' ? false : docVisibleToPp}
+                      disabled={docType === 'RG'}
+                      onCheckedChange={(checked) => setDocVisibleToPp(Boolean(checked))}
+                    />
+                    <span>
+                      {docType === 'RG'
+                        ? 'RG nunca é visível ao profissional (PP)'
+                        : 'Visível para o profissional (PP)'}
+                    </span>
+                  </label>
                   {pendingDocs.length > 0 && (
                     <ul className="text-sm space-y-2">
                       {pendingDocs.map((d, i) => (
-                        <li key={i} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-                          <span className="truncate">{d.file.name}</span>
+                        <li key={i} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+                          <div className="min-w-0">
+                            <span className="truncate block">{d.file.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {patientDocumentTypeLabels[d.document_type] ?? d.document_type} ·{' '}
+                              {d.visible_to_pp ? 'Visível ao PP' : 'Só gestão'}
+                            </span>
+                          </div>
                           <button type="button" className="text-destructive text-xs shrink-0 ml-2" onClick={() => setPendingDocs((p) => p.filter((_, j) => j !== i))}>
                             Remover
                           </button>

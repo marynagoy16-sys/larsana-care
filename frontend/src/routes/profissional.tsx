@@ -44,6 +44,11 @@ const PPSubRepasseDetailPage = lazy(() =>
     default: m.PPSubRepasseDetailPage,
   })),
 )
+const PPAssessmentRepasseDetailPage = lazy(() =>
+  import('@/pages/profissional/account/PPAssessmentRepasseDetailPage').then((m) => ({
+    default: m.PPAssessmentRepasseDetailPage,
+  })),
+)
 const PPPacientesPage = lazy(() =>
   import('@/pages/profissional/patients/PPPacientesPage').then((m) => ({ default: m.PPPacientesPage })),
 )
@@ -114,6 +119,7 @@ export const profissionalRoutes: RouteObject[] = [
       { path: 'avaliacoes/:id', element: ppRoute(<PPAvaliacaoDetailPage />) },
       { path: 'repasses', element: ppRoute(<PPRepassesPage />) },
       { path: 'repasses/sub/:id', element: ppRoute(<PPSubRepasseDetailPage />) },
+      { path: 'repasses/avaliacao/:id', element: ppRoute(<PPAssessmentRepasseDetailPage />) },
       { path: 'repasses/:id', element: ppRoute(<PPRepasseDetailPage />) },
       { path: 'conta', element: ppRoute(<PPContaPage />) },
       { path: 'conta/aparencia', element: ppRoute(<PPAparenciaPage />) },

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, CheckCircle2, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -23,11 +23,16 @@ import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed'
 import { useCrudMutation } from '@/hooks/useCrudMutation'
 import { cn } from '@/lib/utils'
 import { demandsService } from '@/services/demands'
-import { registerFixedCycleSchedule, submitPpAvailability } from '@/services/scheduling'
+import {
+  getDemandSchedulingFollowUp,
+  registerFixedCycleSchedule,
+  submitPpAvailability,
+} from '@/services/scheduling'
 
 export function PPDemandSchedulePage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const sidebarCollapsed = useSidebarCollapsed()
   const goBack = () => navigate(`/profissional/demandas/${id}`)
 
@@ -48,6 +53,12 @@ export function PPDemandSchedulePage() {
     enabled: !!id,
   })
 
+  const { data: followUp, isLoading: followUpLoading } = useQuery({
+    queryKey: ['pp', 'demand_schedule_follow_up', id],
+    queryFn: () => getDemandSchedulingFollowUp(id!),
+    enabled: !!id,
+  })
+
   const isFixedSchedule = demand?.demand_type === 'continuidade'
 
   const submitMutation = useCrudMutation({
@@ -60,6 +71,8 @@ export function PPDemandSchedulePage() {
     queryKey: ['pp', 'demands'],
     successMessage: isFixedSchedule ? 'Horários fixos registrados' : 'Horários enviados ao paciente',
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['pp', 'demand_schedule_follow_up', id] })
+      void queryClient.invalidateQueries({ queryKey: ['pp', 'notifications'] })
       if (demand?.demand_type === 'continuidade') {
         navigate('/profissional/agenda')
         return
@@ -80,7 +93,7 @@ export function PPDemandSchedulePage() {
     setConfirmOpen(false)
   }
 
-  if (isLoading) {
+  if (isLoading || followUpLoading) {
     return (
       <>
         <PageHeader loading>
@@ -108,6 +121,62 @@ export function PPDemandSchedulePage() {
           <p className="p-6 text-sm text-muted-foreground">
             {demand.notes || 'Esta substituição já tem horário. Ela aparece na sua agenda.'}
           </p>
+        </CrudScrollPageLayout>
+      </>
+    )
+  }
+
+  if (demand && (followUp?.kind === 'confirmed' || followUp?.kind === 'awaiting_patient')) {
+    const isConfirmed = followUp.kind === 'confirmed'
+    return (
+      <>
+        <PageHeader>
+          <div className="flex min-w-0 items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/profissional/agenda')} className="shrink-0 rounded-xl" aria-label="Voltar">
+              <ArrowLeft size={20} />
+            </Button>
+            <h1 className="truncate font-display text-xl font-bold">
+              {isConfirmed ? 'Horários já definidos' : 'Horários já enviados'}
+            </h1>
+          </div>
+        </PageHeader>
+        <CrudScrollPageLayout>
+          <div className="mx-auto max-w-lg py-6">
+            <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                {isConfirmed ? (
+                  <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-emerald-600" />
+                ) : (
+                  <Clock className="mt-0.5 size-6 shrink-0 text-amber-600" />
+                )}
+                <div className="space-y-1">
+                  <p className="font-semibold text-foreground">
+                    {isConfirmed
+                      ? 'Esta ação já foi concluída'
+                      : 'Aguardando confirmação do paciente'}
+                  </p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {isConfirmed
+                      ? 'Os horários deste atendimento já foram registrados e estão confirmados na sua agenda. Não é necessário enviar novamente.'
+                      : 'Você já enviou opções de horário para este paciente e está aguardando a escolha da família.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button onClick={() => navigate('/profissional/agenda')}>
+                  Ir para a agenda
+                </Button>
+                {demand.patient_id ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate(`/profissional/pacientes/${demand.patient_id}`)}
+                  >
+                    Ver paciente
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </div>
         </CrudScrollPageLayout>
       </>
     )

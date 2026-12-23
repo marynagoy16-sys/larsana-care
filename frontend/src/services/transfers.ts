@@ -276,3 +276,101 @@ export async function simulateSubRepasseWallet(repasseId: string) {
 export async function releaseSubRepasseToWallet(repasseId: string) {
   return edgeFunctions.transferWallet({ sub_repasse_id: repasseId })
 }
+
+export type AssessmentRepasseDetail = {
+  id: string
+  assessment_id: string | null
+  patient_id: string | null
+  charge_id: string | null
+  professional_id: string
+  amount_cents: number
+  base_session_price_cents: number | null
+  applied_percent: number | null
+  outcome: 'positive' | 'negative' | null
+  status: TransferStatus
+  due_date: string | null
+  transferred_at: string | null
+  created_at: string
+  invoice_storage_path: string | null
+  invoice_file_name: string | null
+  invoice_uploaded_at: string | null
+  invoice_validated_at: string | null
+  invoice_rejection_notes: string | null
+  professionals?: { full_name: string; email: string } | null
+  patients?: { full_name: string } | null
+}
+
+export async function listAssessmentRepassesStaff(): Promise<AssessmentRepasseDetail[]> {
+  const { data, error } = await supabase
+    .from('assessment_pp_repasses')
+    .select(
+      `
+      id, assessment_id, patient_id, charge_id, professional_id,
+      amount_cents, base_session_price_cents, applied_percent,
+      outcome, status, due_date, transferred_at, created_at,
+      invoice_storage_path, invoice_file_name, invoice_uploaded_at,
+      invoice_validated_at, invoice_rejection_notes,
+      professionals ( full_name, email ),
+      patients ( full_name )
+    `,
+    )
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    ...row,
+    applied_percent: row.applied_percent != null ? Number(row.applied_percent) : null,
+    outcome: (row.outcome as 'positive' | 'negative' | null) ?? null,
+    status: row.status as TransferStatus,
+    professionals: Array.isArray(row.professionals) ? row.professionals[0] ?? null : row.professionals,
+    patients: Array.isArray(row.patients) ? row.patients[0] ?? null : row.patients,
+  }))
+}
+
+export async function getStaffAssessmentRepasseDetail(
+  id: string,
+): Promise<AssessmentRepasseDetail | null> {
+  const { data, error } = await supabase
+    .from('assessment_pp_repasses')
+    .select(
+      `
+      id, assessment_id, patient_id, charge_id, professional_id,
+      amount_cents, base_session_price_cents, applied_percent,
+      outcome, status, due_date, transferred_at, created_at,
+      invoice_storage_path, invoice_file_name, invoice_uploaded_at,
+      invoice_validated_at, invoice_rejection_notes,
+      professionals ( full_name, email ),
+      patients ( full_name )
+    `,
+    )
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) return null
+  return {
+    ...data,
+    applied_percent: data.applied_percent != null ? Number(data.applied_percent) : null,
+    outcome: (data.outcome as 'positive' | 'negative' | null) ?? null,
+    status: data.status as TransferStatus,
+    professionals: Array.isArray(data.professionals) ? data.professionals[0] ?? null : data.professionals,
+    patients: Array.isArray(data.patients) ? data.patients[0] ?? null : data.patients,
+  }
+}
+
+export async function validateAssessmentRepasseInvoice(repasseId: string) {
+  const { data, error } = await supabase.rpc('staff_validate_assessment_repasse_invoice', {
+    p_repasse_id: repasseId,
+  })
+  if (error) throw error
+  return data as { repasse_id: string; status: string }
+}
+
+export async function rejectAssessmentRepasseInvoice(repasseId: string, notes?: string) {
+  const { data, error } = await supabase.rpc('staff_reject_assessment_repasse_invoice', {
+    p_repasse_id: repasseId,
+    p_notes: notes,
+  })
+  if (error) throw error
+  return data as { repasse_id: string; status: string }
+}

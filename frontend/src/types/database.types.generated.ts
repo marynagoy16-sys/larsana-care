@@ -647,11 +647,24 @@ export type Database = {
       assessment_pp_repasses: {
         Row: {
           amount_cents: number
+          applied_percent: number | null
           asaas_transfer_id: string | null
-          charge_id: string
+          assessment_id: string | null
+          base_session_price_cents: number | null
+          charge_id: string | null
           created_at: string
+          cycle_id: string | null
           demand_id: string | null
+          due_date: string | null
           id: string
+          invoice_file_name: string | null
+          invoice_rejection_notes: string | null
+          invoice_storage_path: string | null
+          invoice_uploaded_at: string | null
+          invoice_validated_at: string | null
+          invoice_validated_by: string | null
+          outcome: string | null
+          patient_id: string | null
           professional_id: string
           status: Database["public"]["Enums"]["transfer_status"]
           transferred_at: string | null
@@ -659,11 +672,24 @@ export type Database = {
         }
         Insert: {
           amount_cents: number
+          applied_percent?: number | null
           asaas_transfer_id?: string | null
-          charge_id: string
+          assessment_id?: string | null
+          base_session_price_cents?: number | null
+          charge_id?: string | null
           created_at?: string
+          cycle_id?: string | null
           demand_id?: string | null
+          due_date?: string | null
           id?: string
+          invoice_file_name?: string | null
+          invoice_rejection_notes?: string | null
+          invoice_storage_path?: string | null
+          invoice_uploaded_at?: string | null
+          invoice_validated_at?: string | null
+          invoice_validated_by?: string | null
+          outcome?: string | null
+          patient_id?: string | null
           professional_id: string
           status?: Database["public"]["Enums"]["transfer_status"]
           transferred_at?: string | null
@@ -671,17 +697,37 @@ export type Database = {
         }
         Update: {
           amount_cents?: number
+          applied_percent?: number | null
           asaas_transfer_id?: string | null
-          charge_id?: string
+          assessment_id?: string | null
+          base_session_price_cents?: number | null
+          charge_id?: string | null
           created_at?: string
+          cycle_id?: string | null
           demand_id?: string | null
+          due_date?: string | null
           id?: string
+          invoice_file_name?: string | null
+          invoice_rejection_notes?: string | null
+          invoice_storage_path?: string | null
+          invoice_uploaded_at?: string | null
+          invoice_validated_at?: string | null
+          invoice_validated_by?: string | null
+          outcome?: string | null
+          patient_id?: string | null
           professional_id?: string
           status?: Database["public"]["Enums"]["transfer_status"]
           transferred_at?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "assessment_pp_repasses_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: true
+            referencedRelation: "initial_assessments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "assessment_pp_repasses_charge_id_fkey"
             columns: ["charge_id"]
@@ -697,10 +743,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "assessment_pp_repasses_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "assessment_pp_repasses_demand_id_fkey"
             columns: ["demand_id"]
             isOneToOne: false
             referencedRelation: "demands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_pp_repasses_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
           {
@@ -2950,6 +3010,7 @@ export type Database = {
           source_url: string | null
           storage_path: string | null
           uploaded_by: string | null
+          visible_to_pp: boolean
         }
         Insert: {
           created_at?: string
@@ -2960,6 +3021,7 @@ export type Database = {
           source_url?: string | null
           storage_path?: string | null
           uploaded_by?: string | null
+          visible_to_pp?: boolean
         }
         Update: {
           created_at?: string
@@ -2970,6 +3032,7 @@ export type Database = {
           source_url?: string | null
           storage_path?: string | null
           uploaded_by?: string | null
+          visible_to_pp?: boolean
         }
         Relationships: [
           {
@@ -6260,13 +6323,29 @@ export type Database = {
         Args: { p_transfer_id: string }
         Returns: Json
       }
+      staff_reject_assessment_repasse_invoice: {
+        Args: { p_notes?: string; p_repasse_id: string }
+        Returns: Json
+      }
       staff_reject_transfer_invoice: {
         Args: { p_notes?: string; p_transfer_id: string }
+        Returns: Json
+      }
+      staff_validate_assessment_repasse_invoice: {
+        Args: { p_repasse_id: string }
         Returns: Json
       }
       staff_validate_transfer_invoice: {
         Args: { p_transfer_id: string }
         Returns: Json
+      }
+      submit_pp_assessment_repasse_invoice: {
+        Args: {
+          p_file_name?: string
+          p_repasse_id: string
+          p_storage_path: string
+        }
+        Returns: undefined
       }
       submit_pp_availability: {
         Args: { p_demand_id: string; p_slots: Json }

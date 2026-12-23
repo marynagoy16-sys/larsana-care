@@ -45,12 +45,13 @@ function OutcomeFeedbackBanner({
         <XCircle size={18} className="mt-0.5 shrink-0 text-destructive" />
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-semibold text-destructive">
-            Proposta recusada pela família
+            Avaliação negativa — proposta recusada
             {respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
           </p>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            A família optou por não iniciar o tratamento, portanto você não precisa continuar
-            aguardando. O repasse referente à avaliação realizada segue normalmente na aba Repasses.
+            A família optou por não dar continuidade ao tratamento. Você receberá em até 30 dias
+            somente o valor referente a este atendimento de avaliação, após o envio da nota fiscal
+            na aba Repasses.
           </p>
         </div>
       </div>
@@ -59,15 +60,16 @@ function OutcomeFeedbackBanner({
 
   if (outcome === 'expired') {
     return (
-      <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
-        <Clock size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/80 px-4 py-3.5 dark:border-rose-900/50 dark:bg-rose-950/20">
+        <Clock size={18} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-            Prazo de resposta encerrado
+          <p className="text-sm font-semibold text-rose-900 dark:text-rose-200">
+            Avaliação negativa — prazo de resposta encerrado
           </p>
-          <p className="text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
-            A família não respondeu dentro dos 5 dias úteis e o ciclo não foi iniciado, portanto não
-            é necessário continuar aguardando. Caso haja retomada, a gestão fará uma nova condução.
+          <p className="text-xs leading-relaxed text-rose-800/90 dark:text-rose-300/90">
+            A família não respondeu dentro dos 5 dias úteis e o ciclo não foi iniciado. Você
+            receberá em até 30 dias somente o valor referente a este atendimento de avaliação, após o
+            envio da nota fiscal na aba Repasses.
           </p>
         </div>
       </div>

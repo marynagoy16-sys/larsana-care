@@ -137,7 +137,9 @@ export function PPRepassesPage() {
                     navigate(
                       row.kind === 'sub'
                         ? `/profissional/repasses/sub/${row.id}`
-                        : `/profissional/repasses/${row.id}`,
+                        : row.kind === 'assessment'
+                          ? `/profissional/repasses/avaliacao/${row.id}`
+                          : `/profissional/repasses/${row.id}`,
                     )
                   }
                   className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30 active:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -151,6 +153,17 @@ export function PPRepassesPage() {
                       {row.kind === 'sub' ? (
                         <Badge variant="secondary" className="text-[10px]">
                           SUB
+                        </Badge>
+                      ) : row.kind === 'assessment' ? (
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            'text-[10px]',
+                            row.outcome === 'negative' &&
+                              'bg-rose-100 text-rose-900 dark:bg-rose-950/40 dark:text-rose-300',
+                          )}
+                        >
+                          {row.outcome === 'negative' ? 'Av. negativa' : 'Avaliação'}
                         </Badge>
                       ) : null}
                     </div>

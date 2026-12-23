@@ -6,6 +6,7 @@ import {
   upsertResponsible,
   upsertAddress,
   uploadPatientDocument,
+  updatePatientDocumentVisibility,
   deletePatientDocument,
 } from '@/services/patients'
 import type { ResponsibleStepValues, AddressStepValues } from '@/schemas/patient'
@@ -43,10 +44,30 @@ export function useUploadPatientDocument(patientId: string) {
     mutationFn: (input: {
       file: File
       document_type: Tables<'patient_documents'>['document_type']
-    }) => uploadPatientDocument(patientId, input.file, input.document_type),
+      visible_to_pp?: boolean
+    }) => uploadPatientDocument(patientId, input.file, input.document_type, input.visible_to_pp),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: patientKeys.detail(patientId) })
+      queryClient.invalidateQueries({ queryKey: ['pp', 'patient_clinical_documents', patientId] })
+      queryClient.invalidateQueries({ queryKey: ['paciente', 'documents-list'] })
       toast.success('Documento enviado')
+    },
+    onError: (error) => toast.error(mapSupabaseError(error)),
+  })
+}
+
+export function useUpdatePatientDocumentVisibility(patientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { documentId: string; visibleToPp: boolean }) =>
+      updatePatientDocumentVisibility(input.documentId, input.visibleToPp),
+    onSuccess: (_, input) => {
+      queryClient.invalidateQueries({ queryKey: patientKeys.detail(patientId) })
+      toast.success(
+        input.visibleToPp
+          ? 'Documento liberado para o profissional (PP)'
+          : 'Documento ocultado do profissional (PP)',
+      )
     },
     onError: (error) => toast.error(mapSupabaseError(error)),
   })

@@ -157,10 +157,10 @@ function OutcomeFeedbackBanner({
         <XCircle size={18} color="#dc2626" />
         <View className="flex-1 gap-1">
           <Text className="text-sm font-semibold text-red-700">
-            Proposta recusada pela família{respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
+            Avaliação negativa — proposta recusada{respondedAt ? ` · ${formatDate(respondedAt)}` : ''}
           </Text>
           <Text className="text-xs leading-relaxed text-red-900/80">
-            A família optou por não iniciar o tratamento, portanto você não precisa continuar aguardando. O repasse referente à avaliação realizada segue normalmente na aba Repasses.
+            A família optou por não dar continuidade ao tratamento. Você receberá em até 30 dias somente o valor referente a este atendimento de avaliação, após o envio da nota fiscal na aba Repasses.
           </Text>
         </View>
       </View>
@@ -169,12 +169,12 @@ function OutcomeFeedbackBanner({
 
   if (outcome === 'expired') {
     return (
-      <View className="mb-5 flex-row items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3.5">
-        <Clock size={18} color="#d97706" />
+      <View className="mb-5 flex-row items-start gap-3 rounded-xl border border-red-200 bg-red-50/80 px-4 py-3.5">
+        <Clock size={18} color="#dc2626" />
         <View className="flex-1 gap-1">
-          <Text className="text-sm font-semibold text-amber-900">Prazo de resposta encerrado</Text>
-          <Text className="text-xs leading-relaxed text-amber-800/90">
-            A família não respondeu dentro dos 5 dias úteis e o ciclo não foi iniciado, portanto não é necessário continuar aguardando. Caso haja retomada, a gestão fará uma nova condução.
+          <Text className="text-sm font-semibold text-red-900">Avaliação negativa — prazo encerrado</Text>
+          <Text className="text-xs leading-relaxed text-red-900/80">
+            A família não respondeu dentro dos 5 dias úteis e o ciclo não foi iniciado. Você receberá em até 30 dias somente o valor referente a este atendimento de avaliação, após o envio da nota fiscal na aba Repasses.
           </Text>
         </View>
       </View>

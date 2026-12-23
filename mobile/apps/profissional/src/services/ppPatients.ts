@@ -141,6 +141,38 @@ export async function getPPPatientDetail(id: string): Promise<{
   }
 }
 
+export type PPPatientClinicalDocument = {
+  id: string
+  document_type: string
+  file_name: string | null
+  storage_path: string | null
+  created_at: string
+}
+
+export async function listPPPatientClinicalDocuments(
+  patientId: string,
+): Promise<PPPatientClinicalDocument[]> {
+  const { data, error } = await (supabase.from('patient_documents') as any)
+    .select('id, document_type, file_name, storage_path, created_at')
+    .eq('patient_id', patientId)
+    .eq('visible_to_pp', true)
+    .neq('document_type', 'RG')
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []) as PPPatientClinicalDocument[]
+}
+
+export async function getPPPatientDocumentSignedUrl(storagePath: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from('patient-documents')
+    .createSignedUrl(storagePath, 3600)
+
+  if (error) throw error
+  if (!data?.signedUrl) throw new Error('Não foi possível abrir o documento.')
+  return data.signedUrl
+}
+
 export type PPPatientProntuarioRecord = {
   id: string
   record_type: string

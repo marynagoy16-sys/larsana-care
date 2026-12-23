@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPin, ArrowLeft, ChevronRight, FileText, UserMinus } from 'lucide-react'
+import { MapPin, ArrowLeft, ChevronRight, FileText, UserMinus, Clock, Receipt, ExternalLink, FileSpreadsheet, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { CrudScrollPageLayout } from '@/components/crud/list-page/CrudScrollPageLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
 import { DetailPageSkeleton } from '@/components/crud/list-page/CrudListSkeleton'
 import {
   assessmentStatusLabels,
+  patientDocumentTypeLabels,
   patientLevelLabels,
 } from '@/constants/labels'
 import {
@@ -17,11 +20,25 @@ import {
   formatPatientSex,
   resolveDiagnosticHypothesis,
 } from '@/lib/patientDisplay'
-import { getPPPatientDetail, getPPPatientProntuario } from '@/services/ppPatients'
+import { formatCurrency, formatDate } from '@/lib/formatters'
+import { mapSupabaseError } from '@/lib/supabase-errors'
+import { isPPPatientNegativeAssessment } from '@/lib/ppPatientSituation'
+import {
+  getPPPatientDetail,
+  getPPPatientProntuario,
+  listPPPatientClinicalDocuments,
+  type PPPatientClinicalDocument,
+} from '@/services/ppPatients'
+import { getPatientDocumentSignedUrl } from '@/services/patients'
 import { getPendingScheduleDemandForPatient } from '@/services/scheduling'
+import {
+  getPPAssessmentRepasseByAssessmentId,
+  TRANSFER_STATUS_LABELS,
+} from '@/services/ppTransfers'
 import { PPPatientProntuarioSection } from '@/components/profissional/patients/PPPatientProntuarioSection'
 import { PPPatientSituationBadge } from '@/components/profissional/patients/PPPatientSituationBadge'
 import { DiscontinueCareModal } from '@/components/cycles/DiscontinueCareModal'
+import { DocumentUploadModal } from '@/components/patients/DocumentUploadModal'
 import { getActiveCycleForDiscontinuation } from '@/services/careHandover'
 
 const FAMILY_RESPONSE_RESOLVED_STATUSES = new Set(['respondida_sim', 'respondida_nao', 'vencida'])
@@ -37,6 +54,21 @@ export function PPPacienteDetailPage() {
   const goBack = () => navigate('/profissional/pacientes')
   const [showClinicalSummary, setShowClinicalSummary] = useState(false)
   const [discontinueOpen, setDiscontinueOpen] = useState(false)
+  const [uploadDocOpen, setUploadDocOpen] = useState(false)
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null)
+
+  const handleOpenClinicalDoc = async (doc: PPPatientClinicalDocument) => {
+    if (!doc.storage_path) return
+    setOpeningDocId(doc.id)
+    try {
+      const url = await getPatientDocumentSignedUrl(doc.storage_path)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      toast.error(mapSupabaseError(error instanceof Error ? error : null))
+    } finally {
+      setOpeningDocId(null)
+    }
+  }
 
   const { data: patient, isLoading } = useQuery({
     queryKey: ['pp', 'patient_detail', id],
@@ -60,6 +92,25 @@ export function PPPacienteDetailPage() {
     queryKey: ['pp', 'patient_active_cycle', id],
     queryFn: () => getActiveCycleForDiscontinuation(id!),
     enabled: !!id,
+  })
+
+  const { data: clinicalDocuments = [] } = useQuery({
+    queryKey: ['pp', 'patient_clinical_documents', id],
+    queryFn: () => listPPPatientClinicalDocuments(id!),
+    enabled: !!id,
+  })
+
+  const latestAssessmentForRepasse = patient?.initial_assessments?.length
+    ? [...patient.initial_assessments].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      )[0]
+    : null
+  const isNegativeAssessment = patient != null && isPPPatientNegativeAssessment(patient.situation)
+
+  const { data: negativeAssessmentRepasse } = useQuery({
+    queryKey: ['pp', 'patient_assessment_repasse', latestAssessmentForRepasse?.id],
+    queryFn: () => getPPAssessmentRepasseByAssessmentId(latestAssessmentForRepasse!.id),
+    enabled: Boolean(isNegativeAssessment && latestAssessmentForRepasse?.id),
   })
 
   const openAssessment = () => {
@@ -113,7 +164,13 @@ export function PPPacienteDetailPage() {
       : null
   const hypothesis = resolveDiagnosticHypothesis(patient.diagnostic_hypothesis, patient.clinical_summary)
   const showAssessmentAtTop =
-    latestAssessment != null && isAwaitingFamilyAssessmentResponse(latestAssessment.status)
+    latestAssessment != null
+    && !isNegativeAssessment
+    && isAwaitingFamilyAssessmentResponse(latestAssessment.status)
+
+  const assessmentStatusDisplay = isNegativeAssessment
+    ? 'Av. negativa'
+    : (assessmentStatusLabels[latestAssessment?.status ?? ''] ?? latestAssessment?.status ?? '—')
 
   const assessmentRegisteredCard = latestAssessment ? (
     <CascadeItem>
@@ -121,7 +178,7 @@ export function PPPacienteDetailPage() {
         <div>
           <p className="font-medium text-sm">Avaliação registrada</p>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Status: {assessmentStatusLabels[latestAssessment.status] ?? latestAssessment.status}
+            Status: {assessmentStatusDisplay}
           </p>
         </div>
         <Button
@@ -243,6 +300,9 @@ export function PPPacienteDetailPage() {
                 className="mt-1"
                 evaluation_pending={patient.evaluation_pending}
                 latest_assessment_status={patient.latest_assessment_status}
+                latest_assessment_proposal_sent_at={patient.latest_assessment_proposal_sent_at}
+                latest_assessment_response_deadline_at={patient.latest_assessment_response_deadline_at}
+                latest_assessment_family_response={patient.latest_assessment_family_response}
                 latest_cycle_status={patient.latest_cycle_status}
                 latest_cycle_payment_status={patient.latest_cycle_payment_status}
                 pending_evolution_count={patient.pending_evolution_count}
@@ -296,6 +356,73 @@ export function PPPacienteDetailPage() {
             </CascadeItem>
           )}
 
+          {isNegativeAssessment && (
+            <CascadeItem>
+              <div className="rounded-xl border border-rose-200 bg-rose-50/80 px-5 py-4 dark:border-rose-900/50 dark:bg-rose-950/20">
+                <div className="flex items-start gap-3">
+                  <Clock className="mt-0.5 size-5 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="font-semibold text-sm text-rose-900 dark:text-rose-200">
+                      Avaliação negativa
+                    </p>
+                    <p className="text-sm text-rose-800/90 dark:text-rose-300/90 leading-relaxed">
+                      {patient.situation === 'proposal_declined'
+                        ? 'A família optou por não dar continuidade ao tratamento após a avaliação.'
+                        : 'A família não respondeu à proposta dentro do prazo de 5 dias úteis e não deu continuidade ao tratamento.'}{' '}
+                      Você receberá em até <strong>30 dias</strong> somente o valor referente a este
+                      atendimento de avaliação, <strong>após o envio da nota fiscal</strong>.
+                    </p>
+                    {negativeAssessmentRepasse ? (
+                      <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-rose-900/90 dark:text-rose-200/90">
+                        <span>
+                          Valor da avaliação:{' '}
+                          <strong className="tabular-nums">
+                            {formatCurrency(negativeAssessmentRepasse.amount_cents)}
+                          </strong>
+                        </span>
+                        {negativeAssessmentRepasse.due_date ? (
+                          <span>
+                            Previsão (30 dias):{' '}
+                            <strong>{formatDate(negativeAssessmentRepasse.due_date)}</strong>
+                          </span>
+                        ) : null}
+                        <span>
+                          Status:{' '}
+                          <strong>
+                            {TRANSFER_STATUS_LABELS[negativeAssessmentRepasse.status] ??
+                              negativeAssessmentRepasse.status}
+                          </strong>
+                        </span>
+                      </div>
+                    ) : null}
+                    <div className="pt-2">
+                      <Button
+                        size="sm"
+                        variant={
+                          negativeAssessmentRepasse?.status === 'aguardando_nf'
+                            ? 'default'
+                            : 'outline'
+                        }
+                        onClick={() =>
+                          navigate(
+                            negativeAssessmentRepasse
+                              ? `/profissional/repasses/avaliacao/${negativeAssessmentRepasse.id}`
+                              : '/profissional/repasses',
+                          )
+                        }
+                      >
+                        <Receipt size={14} className="mr-1.5" />
+                        {negativeAssessmentRepasse?.status === 'aguardando_nf'
+                          ? 'Enviar nota fiscal'
+                          : 'Ver repasse da avaliação'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CascadeItem>
+          )}
+
           {showAssessmentAtTop ? assessmentRegisteredCard : null}
 
           <CascadeItem>
@@ -322,6 +449,81 @@ export function PPPacienteDetailPage() {
             </button>
           </CascadeItem>
 
+          <CascadeItem>
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                    <FileSpreadsheet className="size-4 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">Exames e laudos</p>
+                    <p className="text-xs text-muted-foreground">
+                      Documentos clínicos liberados para o atendimento
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {clinicalDocuments.length > 0 ? (
+                    <Badge variant="secondary">
+                      {clinicalDocuments.length}
+                    </Badge>
+                  ) : null}
+                  {patient.situation !== 'cancelled' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setUploadDocOpen(true)}
+                    >
+                      <Upload className="mr-1.5 size-3.5" />
+                      Enviar
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              {clinicalDocuments.length === 0 ? (
+                <p className="px-4 py-4 text-xs text-muted-foreground">
+                  Nenhum exame ou laudo anexado para este paciente.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {clinicalDocuments.map((doc) => (
+                    <li
+                      key={doc.id}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-foreground">
+                          {doc.file_name ?? 'Documento clínico'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {patientDocumentTypeLabels[doc.document_type] ?? doc.document_type}
+                          {' · '}
+                          {formatDate(doc.created_at)}
+                        </p>
+                      </div>
+                      {doc.storage_path ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0"
+                          disabled={openingDocId === doc.id}
+                          onClick={() => void handleOpenClinicalDoc(doc)}
+                        >
+                          <ExternalLink className="mr-1.5 size-3.5" />
+                          {openingDocId === doc.id ? 'Abrindo…' : 'Abrir'}
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </CascadeItem>
+
           {!showAssessmentAtTop ? assessmentRegisteredCard : null}
 
           {activeCycle && patient.situation !== 'cancelled' ? (
@@ -346,6 +548,15 @@ export function PPPacienteDetailPage() {
           ) : null}
         </CascadeReveal>
       </CrudScrollPageLayout>
+
+      {patient ? (
+        <DocumentUploadModal
+          patientId={patient.id}
+          open={uploadDocOpen}
+          onOpenChange={setUploadDocOpen}
+          mode="pp"
+        />
+      ) : null}
 
       {activeCycle ? (
         <DiscontinueCareModal

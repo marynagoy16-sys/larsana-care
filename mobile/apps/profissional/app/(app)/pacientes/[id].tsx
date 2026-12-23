@@ -1,11 +1,18 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ArrowLeft, ChevronDown, ChevronUp, MapPin, PenLine, UserMinus } from 'lucide-react-native'
+import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, FileText, MapPin, PenLine, UserMinus } from 'lucide-react-native'
 import { useState } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { getPPPatientDetail, getPPPatientProntuario, prontuarioContentPreview } from '@/services/ppPatients'
+import {
+  getPPPatientDetail,
+  getPPPatientDocumentSignedUrl,
+  getPPPatientProntuario,
+  listPPPatientClinicalDocuments,
+  prontuarioContentPreview,
+  type PPPatientClinicalDocument,
+} from '@/services/ppPatients'
 import { getActivePpCycleForPatient } from '@/services/careHandover'
 import { DiscontinueCareModal } from '@/components/DiscontinueCareModal'
 import { formatDate } from '@/lib/formatters'
@@ -63,8 +70,8 @@ const assessmentStatusLabels: Record<string, string> = {
   proposta_enviada: 'Proposta enviada',
   em_analise: 'Em análise',
   respondida_sim: 'Respondida SIM',
-  respondida_nao: 'Respondida NÃO',
-  vencida: 'Prazo vencido',
+  respondida_nao: 'Av. negativa',
+  vencida: 'Av. negativa',
 }
 
 const careStatusLabels: Record<string, string> = {
@@ -83,6 +90,12 @@ const patientLevelLabels: Record<string, string> = {
 const recordTypeLabels: Record<string, string> = {
   avaliacao: 'Avaliação inicial',
   evolucao: 'Evolução',
+}
+
+const clinicalDocumentTypeLabels: Record<string, string> = {
+  LAUDO: 'Laudo',
+  EXAME: 'Exame',
+  OUTRO: 'Outro',
 }
 
 function ProntuarioCycleSection({
@@ -167,6 +180,27 @@ export default function PacienteDetailScreen() {
     enabled: !!id,
   })
 
+  const { data: clinicalDocuments = [] } = useQuery({
+    queryKey: ['pp', 'patient_clinical_documents', id],
+    queryFn: () => listPPPatientClinicalDocuments(id!),
+    enabled: !!id,
+  })
+
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null)
+
+  const handleOpenClinicalDoc = async (doc: PPPatientClinicalDocument) => {
+    if (!doc.storage_path) return
+    setOpeningDocId(doc.id)
+    try {
+      const url = await getPPPatientDocumentSignedUrl(doc.storage_path)
+      await Linking.openURL(url)
+    } catch {
+      Alert.alert('Erro', 'Não foi possível abrir o documento.')
+    } finally {
+      setOpeningDocId(null)
+    }
+  }
+
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background" edges={['top']}>
@@ -198,6 +232,10 @@ export default function PacienteDetailScreen() {
   const statusLabel = careStatusLabels[data.care_status] ?? data.care_status
   const situationCancelled = data.care_status === 'OBITO' || data.care_status === 'CANCELADO'
   const showEvaluationPending = data.evaluation_pending && !situationCancelled
+  const isNegativeAssessment =
+    !situationCancelled &&
+    latestAssessment != null &&
+    (latestAssessment.status === 'vencida' || latestAssessment.status === 'respondida_nao')
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
@@ -216,6 +254,10 @@ export default function PacienteDetailScreen() {
                 <View className="rounded-full bg-muted px-2 py-0.5">
                   <Text className="text-[10px] font-semibold text-muted-foreground">Cancelado</Text>
                 </View>
+              ) : isNegativeAssessment ? (
+                <View className="rounded-full bg-red-100 px-2 py-0.5">
+                  <Text className="text-[10px] font-semibold text-red-800">Av. negativa</Text>
+                </View>
               ) : showEvaluationPending ? (
                 <View className="rounded-full bg-amber-100 px-2 py-0.5">
                   <Text className="text-[10px] font-semibold text-amber-800">Avaliação pendente</Text>
@@ -227,6 +269,18 @@ export default function PacienteDetailScreen() {
       </PageHeader>
 
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-8">
+        {isNegativeAssessment && (
+          <View className="rounded-xl border border-red-200 bg-red-50/80 px-5 py-4">
+            <Text className="font-semibold text-red-900">Avaliação negativa</Text>
+            <Text className="text-sm text-red-900/85 mt-1 leading-relaxed">
+              {latestAssessment?.status === 'respondida_nao'
+                ? 'A família optou por não dar continuidade ao tratamento após a avaliação.'
+                : 'A família não respondeu à proposta dentro do prazo de 5 dias úteis.'}{' '}
+              Você receberá em até 30 dias somente o valor referente a este atendimento de avaliação, após o envio da nota fiscal na aba Repasses.
+            </Text>
+          </View>
+        )}
+
         {showEvaluationPending && (
           <View className="rounded-xl border border-amber-200 bg-amber-50/80 px-5 py-4">
             <Text className="font-medium text-amber-900">Avaliação inicial pendente</Text>
@@ -265,6 +319,44 @@ export default function PacienteDetailScreen() {
             )}
           </CardSection>
         )}
+
+        <CardSection title="Exames e laudos" icon={FileText}>
+          {clinicalDocuments.length === 0 ? (
+            <Text className="text-sm text-muted-foreground">
+              Nenhum exame ou laudo anexado para este paciente.
+            </Text>
+          ) : (
+            <View className="gap-2.5">
+              {clinicalDocuments.map((doc) => (
+                <View
+                  key={doc.id}
+                  className="flex-row items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-3"
+                >
+                  <View className="min-w-0 flex-1">
+                    <Text className="text-sm font-medium text-foreground" numberOfLines={1}>
+                      {doc.file_name ?? 'Documento clínico'}
+                    </Text>
+                    <Text className="text-xs text-muted-foreground mt-0.5">
+                      {clinicalDocumentTypeLabels[doc.document_type] ?? doc.document_type} · {formatDate(doc.created_at)}
+                    </Text>
+                  </View>
+                  {doc.storage_path ? (
+                    <Pressable
+                      disabled={openingDocId === doc.id}
+                      onPress={() => void handleOpenClinicalDoc(doc)}
+                      className="flex-row items-center gap-1.5 rounded-full border border-border px-3 py-1.5 active:opacity-70"
+                    >
+                      <ExternalLink size={13} color="#095742" />
+                      <Text className="text-xs font-medium text-primary">
+                        {openingDocId === doc.id ? 'Abrindo…' : 'Abrir'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+        </CardSection>
 
         {latestAssessment && (
           <View className="rounded-xl border border-border bg-card px-5 py-4 flex-row items-center justify-between gap-4">

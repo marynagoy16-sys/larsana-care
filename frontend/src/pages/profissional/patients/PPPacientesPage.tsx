@@ -8,12 +8,13 @@ import { matchesPPPatientSituationFilter } from '@/lib/ppPatientSituation'
 import { cn } from '@/lib/utils'
 import { listPPPatients, type PPPatientListItem } from '@/services/ppPatients'
 
-type PatientSituationFilter = 'all' | 'evaluation' | 'proposal' | 'evolution' | 'active'
+type PatientSituationFilter = 'all' | 'evaluation' | 'proposal' | 'negative' | 'evolution' | 'active'
 
 const SITUATION_FILTERS: { id: PatientSituationFilter; label: string }[] = [
   { id: 'all', label: 'Todos' },
   { id: 'evaluation', label: 'Avaliação pendente' },
   { id: 'proposal', label: 'Em análise' },
+  { id: 'negative', label: 'Av. negativa' },
   { id: 'evolution', label: 'Evolução pendente' },
   { id: 'active', label: 'Em tratamento' },
 ]
@@ -87,6 +88,9 @@ export function PPPacientesPage() {
             <PPPatientSituationBadge
               evaluation_pending={r.evaluation_pending}
               latest_assessment_status={r.latest_assessment_status}
+              latest_assessment_proposal_sent_at={r.latest_assessment_proposal_sent_at}
+              latest_assessment_response_deadline_at={r.latest_assessment_response_deadline_at}
+              latest_assessment_family_response={r.latest_assessment_family_response}
               latest_cycle_status={r.latest_cycle_status}
               latest_cycle_payment_status={r.latest_cycle_payment_status}
               pending_evolution_count={r.pending_evolution_count}

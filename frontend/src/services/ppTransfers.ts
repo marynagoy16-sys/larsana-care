@@ -269,11 +269,38 @@ export type PPSubRepasseDetail = {
 
 export type PPRepasseListItem = {
   id: string
-  kind: 'cycle' | 'sub'
+  kind: 'cycle' | 'sub' | 'assessment'
   amount_cents: number
   status: TransferStatus
   created_at: string
   label: string
+  outcome?: 'positive' | 'negative' | null
+  due_date?: string | null
+}
+
+export type PPAssessmentRepasseSummary = {
+  id: string
+  assessment_id: string | null
+  patient_id: string | null
+  amount_cents: number
+  base_session_price_cents: number | null
+  applied_percent: number | null
+  outcome: 'positive' | 'negative' | null
+  status: TransferStatus
+  due_date: string | null
+  transferred_at: string | null
+  created_at: string
+  invoice: PPRepasseInvoice | null
+  invoice_rejection_notes: string | null
+}
+
+export type PPAssessmentRepasseDetail = PPAssessmentRepasseSummary & {
+  patient_name: string | null
+  patient_billing: {
+    full_name: string
+    cpf: string | null
+    full_address: string | null
+  } | null
 }
 
 export async function getPPSubRepasseDetail(id: string): Promise<PPSubRepasseDetail | null> {
@@ -294,11 +321,192 @@ export async function getPPSubRepasseDetail(id: string): Promise<PPSubRepasseDet
   return data as PPSubRepasseDetail | null
 }
 
+export async function getPPAssessmentRepasseByAssessmentId(
+  assessmentId: string,
+): Promise<PPAssessmentRepasseSummary | null> {
+  const { data, error } = await supabase
+    .from('assessment_pp_repasses')
+    .select(
+      `
+      id, assessment_id, patient_id, amount_cents, base_session_price_cents,
+      applied_percent, outcome, status, due_date, transferred_at, created_at,
+      invoice_storage_path, invoice_file_name, invoice_uploaded_at, invoice_rejection_notes
+    `,
+    )
+    .eq('assessment_id', assessmentId)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) return null
+
+  return {
+    id: data.id,
+    assessment_id: data.assessment_id,
+    patient_id: data.patient_id,
+    amount_cents: data.amount_cents,
+    base_session_price_cents: data.base_session_price_cents,
+    applied_percent: data.applied_percent != null ? Number(data.applied_percent) : null,
+    outcome: (data.outcome as 'positive' | 'negative' | null) ?? null,
+    status: data.status as TransferStatus,
+    due_date: data.due_date,
+    transferred_at: data.transferred_at,
+    created_at: data.created_at,
+    invoice: data.invoice_storage_path
+      ? {
+          id: data.id,
+          storage_path: data.invoice_storage_path,
+          file_name: data.invoice_file_name,
+          uploaded_at: data.invoice_uploaded_at ?? data.created_at,
+        }
+      : null,
+    invoice_rejection_notes: data.invoice_rejection_notes,
+  }
+}
+
+export async function getPPAssessmentRepasseDetail(
+  id: string,
+): Promise<PPAssessmentRepasseDetail | null> {
+  const { data, error } = await supabase
+    .from('assessment_pp_repasses')
+    .select(
+      `
+      id, assessment_id, patient_id, amount_cents, base_session_price_cents,
+      applied_percent, outcome, status, due_date, transferred_at, created_at,
+      invoice_storage_path, invoice_file_name, invoice_uploaded_at, invoice_rejection_notes,
+      patients ( full_name, cpf ),
+      charges ( patient_id, patients ( full_name, cpf ) )
+    `,
+    )
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) return null
+
+  const directPatientRaw = data.patients as
+    | { full_name: string; cpf: string | null }
+    | { full_name: string; cpf: string | null }[]
+    | null
+    | undefined
+  const directPatient = Array.isArray(directPatientRaw) ? directPatientRaw[0] : directPatientRaw
+
+  const chargeRaw = data.charges as
+    | {
+        patient_id: string | null
+        patients:
+          | { full_name: string; cpf: string | null }
+          | { full_name: string; cpf: string | null }[]
+          | null
+      }
+    | {
+        patient_id: string | null
+        patients:
+          | { full_name: string; cpf: string | null }
+          | { full_name: string; cpf: string | null }[]
+          | null
+      }[]
+    | null
+    | undefined
+  const charge = Array.isArray(chargeRaw) ? chargeRaw[0] : chargeRaw
+  const chargePatient = Array.isArray(charge?.patients) ? charge?.patients[0] : charge?.patients
+
+  const patientRow = directPatient ?? chargePatient ?? null
+  const patientId = data.patient_id ?? charge?.patient_id ?? null
+
+  let fullAddress: string | null = null
+  if (patientId) {
+    const { data: addressRow } = await supabase
+      .from('patient_addresses')
+      .select('full_address, street, number, neighborhood, postal_code')
+      .eq('patient_id', patientId)
+      .order('is_primary', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (addressRow) {
+      fullAddress =
+        addressRow.full_address ||
+        [addressRow.street, addressRow.number, addressRow.neighborhood, addressRow.postal_code]
+          .filter(Boolean)
+          .join(', ') ||
+        null
+    }
+  }
+
+  return {
+    id: data.id,
+    assessment_id: data.assessment_id,
+    patient_id: patientId,
+    amount_cents: data.amount_cents,
+    base_session_price_cents: data.base_session_price_cents,
+    applied_percent: data.applied_percent != null ? Number(data.applied_percent) : null,
+    outcome: (data.outcome as 'positive' | 'negative' | null) ?? null,
+    status: data.status as TransferStatus,
+    due_date: data.due_date,
+    transferred_at: data.transferred_at,
+    created_at: data.created_at,
+    invoice: data.invoice_storage_path
+      ? {
+          id: data.id,
+          storage_path: data.invoice_storage_path,
+          file_name: data.invoice_file_name,
+          uploaded_at: data.invoice_uploaded_at ?? data.created_at,
+        }
+      : null,
+    invoice_rejection_notes: data.invoice_rejection_notes,
+    patient_name: patientRow?.full_name ?? null,
+    patient_billing: patientRow
+      ? {
+          full_name: patientRow.full_name,
+          cpf: patientRow.cpf,
+          full_address: fullAddress,
+        }
+      : null,
+  }
+}
+
+export async function uploadPPAssessmentRepasseInvoice(
+  repasseId: string,
+  file: File,
+  previousStoragePath?: string | null,
+): Promise<void> {
+  if (!ALLOWED_INVOICE_MIME.includes(file.type)) {
+    throw new Error('Tipo de arquivo não permitido. Use PDF, JPEG ou PNG.')
+  }
+  if (file.size > MAX_INVOICE_FILE_SIZE) {
+    throw new Error('Arquivo excede o limite de 10 MB.')
+  }
+
+  const professionalId = await requireCurrentProfessionalId()
+  const safeFileName = sanitizeStorageFileName(file.name)
+  const storagePath = `${professionalId}/assessment-${repasseId}/${Date.now()}-${safeFileName}`
+
+  const { error: uploadError } = await supabase.storage
+    .from(INVOICES_NF_BUCKET)
+    .upload(storagePath, file, { upsert: false, contentType: file.type })
+
+  if (uploadError) throw uploadError
+
+  const { error: submitError } = await supabase.rpc('submit_pp_assessment_repasse_invoice', {
+    p_repasse_id: repasseId,
+    p_storage_path: storagePath,
+    p_file_name: file.name,
+  })
+
+  if (submitError) {
+    await supabase.storage.from(INVOICES_NF_BUCKET).remove([storagePath])
+    throw submitError
+  }
+
+  if (previousStoragePath && previousStoragePath !== storagePath) {
+    await supabase.storage.from(INVOICES_NF_BUCKET).remove([previousStoragePath])
+  }
+}
+
 export async function listPPRepassesCombined(): Promise<PPRepasseListItem[]> {
   const professional = await getCurrentProfessional()
   if (!professional?.id) return []
 
-  const [transfersRes, subRes] = await Promise.all([
+  const [transfersRes, subRes, assessmentRes] = await Promise.all([
     supabase
       .from('transfers')
       .select('id, pp_transfer_amount_cents, status, created_at, care_cycles ( cycle_number )')
@@ -309,10 +517,16 @@ export async function listPPRepassesCombined(): Promise<PPRepasseListItem[]> {
       .select('id, amount_cents, status, created_at, session_number, care_cycles ( cycle_number )')
       .eq('substitute_professional_id', professional.id)
       .order('created_at', { ascending: false }),
+    supabase
+      .from('assessment_pp_repasses')
+      .select('id, amount_cents, status, outcome, due_date, created_at, patients ( full_name )')
+      .eq('professional_id', professional.id)
+      .order('created_at', { ascending: false }),
   ])
 
   if (transfersRes.error) throw transfersRes.error
   if (subRes.error) throw subRes.error
+  if (assessmentRes.error) throw assessmentRes.error
 
   const cycleItems: PPRepasseListItem[] = (transfersRes.data ?? []).map((row) => {
     const cycle = row.care_cycles as { cycle_number: number } | null
@@ -338,7 +552,24 @@ export async function listPPRepassesCombined(): Promise<PPRepasseListItem[]> {
     }
   })
 
-  return [...cycleItems, ...subItems].sort(
+  const assessmentItems: PPRepasseListItem[] = (assessmentRes.data ?? []).map((row) => {
+    const patientRaw = row.patients as { full_name: string } | { full_name: string }[] | null
+    const patientName = (Array.isArray(patientRaw) ? patientRaw[0] : patientRaw)?.full_name
+    const outcome = (row.outcome as 'positive' | 'negative' | null) ?? null
+    const prefix = outcome === 'negative' ? 'Av. negativa' : 'Avaliação'
+    return {
+      id: row.id,
+      kind: 'assessment' as const,
+      amount_cents: row.amount_cents,
+      status: row.status as TransferStatus,
+      created_at: row.created_at,
+      outcome,
+      due_date: row.due_date,
+      label: patientName ? `${prefix} · ${patientName}` : prefix,
+    }
+  })
+
+  return [...cycleItems, ...subItems, ...assessmentItems].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   )
 }
