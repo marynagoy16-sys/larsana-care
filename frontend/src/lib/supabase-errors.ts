@@ -18,6 +18,10 @@ export function mapSupabaseError(error: PostgrestError | Error | null): string {
     return 'Não foi possível excluir porque existem atendimentos, avaliações ou outros registros vinculados.'
   }
 
+  if (/user already registered|already been registered|email address is already/i.test(message)) {
+    return 'Este e-mail já está cadastrado. Use outro e-mail ou faça login na conta existente.'
+  }
+
   if (message && message !== 'duplicate key value violates unique constraint') {
     return message
   }

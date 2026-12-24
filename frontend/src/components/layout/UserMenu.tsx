@@ -24,6 +24,9 @@ export function UserMenu({ variant = 'icon' }: UserMenuProps) {
   const { theme, setTheme } = useTheme()
 
   const profileHref: Partial<Record<UserRole, string>> = {
+    admin: '/admin/perfil',
+    gestao: '/admin/perfil',
+    financeiro: '/admin/perfil',
     pp: '/profissional/perfil',
     paciente: '/paciente/conta/perfil',
   }

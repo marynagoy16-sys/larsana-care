@@ -16,6 +16,11 @@ import { CityRegionFields } from '@/components/forms/CityRegionFields'
 import { patientWizardSchema, type PatientWizardValues } from '@/schemas/patient'
 import { useCreatePatient } from '@/hooks/mutations/usePatientMutations'
 import { useAllCities, useRegions } from '@/hooks/queries/useRegions'
+import {
+  checkAuthEmailExists,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 import { careStatusLabels, patientDocumentTypeLabels, patientLevelLabels, attendancePeriodLabels } from '@/constants/labels'
 import {
   CREATE_FORM_STEPS,
@@ -87,6 +92,7 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
   const [pendingDocs, setPendingDocs] = useState<PendingDoc[]>([])
   const [docType, setDocType] = useState<Tables<'patient_documents'>['document_type']>('EXAME')
   const [docVisibleToPp, setDocVisibleToPp] = useState(true)
+  const [checkingEmail, setCheckingEmail] = useState(false)
   const createPatient = useCreatePatient()
   const { data: regions = [] } = useRegions()
   const { data: allCities = [] } = useAllCities()
@@ -121,11 +127,38 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
     onClose()
   }
 
+  const verifyResponsibleEmailAvailability = async (emailValue: string): Promise<boolean> => {
+    if (!isValidEmailSyntax(emailValue)) return true
+    setCheckingEmail(true)
+    try {
+      const exists = await checkAuthEmailExists(emailValue)
+      if (exists) {
+        form.setError('responsible.email', {
+          type: 'manual',
+          message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+        })
+        return false
+      }
+      if (form.formState.errors.responsible?.email?.type === 'manual') {
+        form.clearErrors('responsible.email')
+      }
+      return true
+    } catch {
+      return true
+    } finally {
+      setCheckingEmail(false)
+    }
+  }
+
   const goNext = async () => {
     const fields = stepFields[step]
     if (fields.length > 0) {
       const valid = await form.trigger(fields as never)
       if (!valid) return
+    }
+    if (step === 'responsible') {
+      const available = await verifyResponsibleEmailAvailability(form.getValues('responsible.email'))
+      if (!available) return
     }
     if (stepIndex < CREATE_FORM_STEPS.length - 1) {
       setStep(CREATE_FORM_STEPS[stepIndex + 1].id)
@@ -137,6 +170,11 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
   }
 
   const onSubmit = form.handleSubmit(async (values) => {
+    const emailAvailable = await verifyResponsibleEmailAvailability(values.responsible.email)
+    if (!emailAvailable) {
+      setStep('responsible')
+      return
+    }
     const created = await createPatient.mutateAsync({ values, pendingFiles: pendingDocs })
     form.reset(defaultValues)
     setStep('patient')
@@ -167,12 +205,12 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
             <h2 className="font-semibold text-sm truncate">Novo paciente</h2>
           </div>
           {step === 'documents' ? (
-            <Button type="submit" size="sm" className="h-8 shrink-0" disabled={createPatient.isPending}>
+            <Button type="submit" size="sm" className="h-8 shrink-0" disabled={createPatient.isPending || checkingEmail}>
               {createPatient.isPending ? 'Salvando...' : 'Cadastrar'}
             </Button>
           ) : (
-            <Button type="button" size="sm" className="h-8 shrink-0" onClick={goNext}>
-              Próximo
+            <Button type="button" size="sm" className="h-8 shrink-0" onClick={goNext} disabled={checkingEmail}>
+              {checkingEmail ? 'Verificando...' : 'Próximo'}
             </Button>
           )}
         </div>
@@ -416,7 +454,26 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
                   <FormItem><FormLabel>CPF</FormLabel><FormControl><MaskedInput mask="cpf" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="responsible.email" render={({ field }) => (
-                  <FormItem><FormLabel>E-mail</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem>
+                    <FormLabel>E-mail</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e)
+                          if (form.formState.errors.responsible?.email?.type === 'manual') {
+                            form.clearErrors('responsible.email')
+                          }
+                        }}
+                        onBlur={(e) => {
+                          field.onBlur()
+                          void verifyResponsibleEmailAvailability(e.target.value)
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                 )} />
                 <FormField control={form.control} name="responsible.phone" render={({ field }) => (
                   <FormItem><FormLabel>Telefone</FormLabel><FormControl><MaskedInput mask="phone" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
@@ -530,11 +587,11 @@ export function PatientCreateDrawerContent({ onClose, onCreated }: PatientCreate
             Voltar
           </Button>
           {step !== 'documents' ? (
-            <Button type="button" size="sm" onClick={goNext}>
-              Continuar
+            <Button type="button" size="sm" onClick={goNext} disabled={checkingEmail}>
+              {checkingEmail ? 'Verificando...' : 'Continuar'}
             </Button>
           ) : (
-            <Button type="submit" size="sm" disabled={createPatient.isPending}>
+            <Button type="submit" size="sm" disabled={createPatient.isPending || checkingEmail}>
               {createPatient.isPending ? 'Salvando...' : 'Cadastrar paciente'}
             </Button>
           )}

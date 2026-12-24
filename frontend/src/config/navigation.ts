@@ -256,6 +256,7 @@ export const routeTitles: Record<string, string> = {
   '/admin/config/auditoria': 'Auditoria',
   '/admin/suporte': 'Suporte',
   '/admin/configuracoes': 'Configurações',
+  '/admin/perfil': 'Perfil',
   '/profissional/inicio': 'Início',
   '/profissional/agenda': 'Agenda',
   '/profissional/demandas': 'Demandas',

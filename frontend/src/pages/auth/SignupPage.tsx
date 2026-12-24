@@ -12,6 +12,11 @@ import {
   type PpProfession,
   type SignupAccountType,
 } from '@/services/authSignup'
+import {
+  checkAuthEmailExists,
+  EMAIL_ALREADY_REGISTERED_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 import { softFieldButtonClass, softFieldInputClass, softFieldLabelClass, softFieldSelectClass } from '@/lib/formFieldStyles'
 import { formatCpf } from '@/lib/formatters'
 import { sanitizeCpf } from '@/lib/sanitize'
@@ -35,9 +40,31 @@ export function SignupPage() {
   const [referralCode, setReferralCode] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [checkingEmail, setCheckingEmail] = useState(false)
+  const [emailError, setEmailError] = useState<string | null>(null)
+
+  const handleEmailBlur = async () => {
+    if (!isValidEmailSyntax(email)) {
+      setEmailError(null)
+      return
+    }
+    setCheckingEmail(true)
+    try {
+      const exists = await checkAuthEmailExists(email)
+      setEmailError(exists ? EMAIL_ALREADY_REGISTERED_MESSAGE : null)
+    } catch {
+      // Se falhar no blur, a validação obrigatória do submit ainda protege o cadastro.
+    } finally {
+      setCheckingEmail(false)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (emailError) {
+      toast.error(emailError)
+      return
+    }
     setLoading(true)
     try {
       await signUpAccount({
@@ -56,7 +83,11 @@ export function SignupPage() {
       )
       navigate('/login')
     } catch (err) {
-      toast.error(mapSupabaseError(err instanceof Error ? err : null))
+      const message = mapSupabaseError(err instanceof Error ? err : null)
+      if (/e-mail já está cadastrado/i.test(message)) {
+        setEmailError(message)
+      }
+      toast.error(message)
     } finally {
       setLoading(false)
     }
@@ -177,13 +208,28 @@ export function SignupPage() {
                   id="email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    if (emailError) setEmailError(null)
+                  }}
+                  onBlur={() => void handleEmailBlur()}
                   placeholder="seu@email.com"
                   autoComplete="email"
                   disabled={loading}
+                  aria-invalid={Boolean(emailError)}
                   required
-                  className={softFieldInputClass}
+                  className={cn(softFieldInputClass, emailError && 'ring-2 ring-destructive/50')}
                 />
+                {checkingEmail ? (
+                  <p className="text-xs text-muted-foreground">Verificando disponibilidade do e-mail…</p>
+                ) : emailError ? (
+                  <p className="text-xs font-medium text-destructive">
+                    {emailError}{' '}
+                    <Link to="/login" className="underline">
+                      Ir para login
+                    </Link>
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password" className={softFieldLabelClass}>
@@ -231,7 +277,7 @@ export function SignupPage() {
                 </div>
               )}
 
-              <Button type="submit" className={softFieldButtonClass} disabled={loading}>
+              <Button type="submit" className={softFieldButtonClass} disabled={loading || checkingEmail || Boolean(emailError)}>
                 {loading
                   ? 'Criando...'
                   : accountType === 'pp'

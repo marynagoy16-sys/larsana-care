@@ -10,7 +10,14 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { MaskedInput } from '@/components/forms/MaskedInput'
 import { useCrudMutation } from '@/hooks/useCrudMutation'
+import { sanitizeEmail } from '@/lib/sanitize'
 import { supabase } from '@/lib/supabase'
+import {
+  assertAuthEmailAvailable,
+  checkAuthEmailExists,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 import { requiredString, phoneSchema, emailSchema } from '@/schemas/common'
 
 const schema = z.object({
@@ -54,7 +61,19 @@ export function PacientePerfilPage() {
 
   const update = useCrudMutation({
     mutationFn: async (values: FormValues) => {
-      const { error } = await supabase.from('patient_responsibles').update(values).limit(1)
+      if (!responsible?.id) throw new Error('Responsável não encontrado')
+      const { data: { user } } = await supabase.auth.getUser()
+      const normalizedEmail = sanitizeEmail(values.email)
+
+      await assertAuthEmailAvailable(normalizedEmail, {
+        excludeUserId: user?.id ?? null,
+        message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+      })
+
+      const { error } = await supabase
+        .from('patient_responsibles')
+        .update({ ...values, email: normalizedEmail })
+        .eq('id', responsible.id)
       if (error) throw error
     },
     queryKey: ['paciente', 'responsible'],
@@ -106,7 +125,38 @@ export function PacientePerfilPage() {
                   <FormItem>
                     <FormLabel>E-mail</FormLabel>
                     <FormControl>
-                      <Input type="email" {...field} className="h-12 lg:h-10" />
+                      <Input
+                        type="email"
+                        {...field}
+                        className="h-12 lg:h-10"
+                        onChange={(e) => {
+                          field.onChange(e)
+                          if (form.formState.errors.email?.type === 'manual') {
+                            form.clearErrors('email')
+                          }
+                        }}
+                        onBlur={async (e) => {
+                          field.onBlur()
+                          const val = e.target.value
+                          if (!isValidEmailSyntax(val)) return
+                          try {
+                            const { data: { session } } = await supabase.auth.getSession()
+                            const exists = await checkAuthEmailExists(val, {
+                              excludeUserId: session?.user?.id ?? null,
+                            })
+                            if (exists) {
+                              form.setError('email', {
+                                type: 'manual',
+                                message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+                              })
+                            } else if (form.formState.errors.email?.type === 'manual') {
+                              form.clearErrors('email')
+                            }
+                          } catch {
+                            // Validação no submit continua protegendo.
+                          }
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

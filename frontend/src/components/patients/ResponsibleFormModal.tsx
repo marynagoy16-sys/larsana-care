@@ -7,12 +7,18 @@ import { FormActions } from '@/components/crud/FormActions'
 import { MaskedInput } from '@/components/forms/MaskedInput'
 import { responsibleStepSchema, type ResponsibleStepValues } from '@/schemas/patient'
 import { useUpsertResponsible } from '@/hooks/mutations/usePatientSubMutations'
+import { sanitizeEmail } from '@/lib/sanitize'
+import {
+  checkAuthEmailExists,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 
 interface ResponsibleFormModalProps {
   patientId: string
   open: boolean
   onOpenChange: (open: boolean) => void
-  defaultValues?: ResponsibleStepValues & { id?: string }
+  defaultValues?: ResponsibleStepValues & { id?: string; user_id?: string | null }
 }
 
 export function ResponsibleFormModal({
@@ -57,7 +63,49 @@ export function ResponsibleFormModal({
             <FormItem><FormLabel>CPF</FormLabel><FormControl><MaskedInput mask="cpf" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
           )} />
           <FormField control={form.control} name="email" render={({ field }) => (
-            <FormItem><FormLabel>E-mail</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+            <FormItem>
+              <FormLabel>E-mail</FormLabel>
+              <FormControl>
+                <Input
+                  type="email"
+                  {...field}
+                  onChange={(e) => {
+                    field.onChange(e)
+                    if (form.formState.errors.email?.type === 'manual') {
+                      form.clearErrors('email')
+                    }
+                  }}
+                  onBlur={async (e) => {
+                    field.onBlur()
+                    const val = e.target.value
+                    if (!isValidEmailSyntax(val)) return
+                    const currentEmail = defaultValues?.email ? sanitizeEmail(defaultValues.email) : ''
+                    if (defaultValues?.id && sanitizeEmail(val) === currentEmail) {
+                      if (form.formState.errors.email?.type === 'manual') {
+                        form.clearErrors('email')
+                      }
+                      return
+                    }
+                    try {
+                      const exists = await checkAuthEmailExists(val, {
+                        excludeUserId: defaultValues?.user_id ?? null,
+                      })
+                      if (exists) {
+                        form.setError('email', {
+                          type: 'manual',
+                          message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+                        })
+                      } else if (form.formState.errors.email?.type === 'manual') {
+                        form.clearErrors('email')
+                      }
+                    } catch {
+                      // A validação no submit continuará protegendo.
+                    }
+                  }}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )} />
           <FormField control={form.control} name="phone" render={({ field }) => (
             <FormItem><FormLabel>Telefone</FormLabel><FormControl><MaskedInput mask="phone" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>

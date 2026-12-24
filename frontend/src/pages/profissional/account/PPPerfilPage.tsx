@@ -20,6 +20,11 @@ import {
   softFieldSelectClass,
 } from '@/lib/formFieldStyles'
 import { ppProfileSchema, type PpProfileValues } from '@/schemas/ppProfile'
+import {
+  checkAuthEmailExists,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 import { savePpProfile } from '@/services/professionalAccount'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -121,6 +126,33 @@ export function PPPerfilPage() {
                           type="email"
                           autoComplete="email"
                           className={softFieldInputClass}
+                          onChange={(e) => {
+                            field.onChange(e)
+                            if (form.formState.errors.email?.type === 'manual') {
+                              form.clearErrors('email')
+                            }
+                          }}
+                          onBlur={async (e) => {
+                            field.onBlur()
+                            const val = e.target.value
+                            if (!isValidEmailSyntax(val)) return
+                            try {
+                              const { data: { session } } = await supabase.auth.getSession()
+                              const exists = await checkAuthEmailExists(val, {
+                                excludeUserId: session?.user?.id ?? null,
+                              })
+                              if (exists) {
+                                form.setError('email', {
+                                  type: 'manual',
+                                  message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+                                })
+                              } else if (form.formState.errors.email?.type === 'manual') {
+                                form.clearErrors('email')
+                              }
+                            } catch {
+                              // Validação no submit continua protegendo.
+                            }
+                          }}
                         />
                       </FormControl>
                       <FormMessage />

@@ -1,5 +1,9 @@
 import { supabase } from '@/lib/supabase'
-import { sanitizeStorageFileName } from '@/lib/sanitize'
+import { sanitizeEmail, sanitizeStorageFileName } from '@/lib/sanitize'
+import {
+  assertAuthEmailAvailable,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+} from '@/services/authEmailCheck'
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/database'
 import { reaisToCents, type AddressStepValues, type PatientWizardValues, type ResponsibleStepValues } from '@/schemas/patient'
 
@@ -214,11 +218,32 @@ export async function upsertResponsible(
   patientId: string,
   values: ResponsibleStepValues & { id?: string },
 ) {
+  let excludeUserId: string | null = null
+  let currentNormalizedEmail: string | null = null
+  if (values.id) {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('patient_responsibles')
+      .select('user_id, email')
+      .eq('id', values.id)
+      .maybeSingle()
+    if (fetchErr) throw fetchErr
+    excludeUserId = existing?.user_id ?? null
+    currentNormalizedEmail = existing?.email ? sanitizeEmail(existing.email) : null
+  }
+
+  const normalizedEmail = values.email ? sanitizeEmail(values.email) : ''
+  if (normalizedEmail && (!values.id || normalizedEmail !== currentNormalizedEmail)) {
+    await assertAuthEmailAvailable(normalizedEmail, {
+      excludeUserId,
+      message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+    })
+  }
+
   const payload = {
     patient_id: patientId,
     full_name: values.full_name,
     cpf: values.cpf,
-    email: values.email,
+    email: normalizedEmail || values.email,
     phone: values.phone,
     backup_phone: values.backup_phone ?? null,
     is_primary: values.is_primary,
@@ -311,6 +336,11 @@ export async function createPatientWizard(
   }[] = [],
 ) {
   const { patient, responsible, address } = values
+
+  await assertAuthEmailAvailable(responsible.email, {
+    message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  })
+
   const geography = await resolveCityRegion(address.city_id)
 
   const { data: createdPatient, error: patientError } = await supabase
@@ -342,7 +372,7 @@ export async function createPatientWizard(
     patient_id: createdPatient.id,
     full_name: responsible.full_name,
     cpf: responsible.cpf,
-    email: responsible.email,
+    email: responsible.email ? sanitizeEmail(responsible.email) : responsible.email,
     phone: responsible.phone,
     backup_phone: responsible.backup_phone ?? null,
     is_primary: responsible.is_primary,
@@ -392,17 +422,27 @@ export async function savePrimaryResponsibleContact(
 ) {
   const { data: rows, error } = await supabase
     .from('patient_responsibles')
-    .select('id, is_primary')
+    .select('id, is_primary, user_id, email')
     .eq('patient_id', patientId)
 
   if (error) throw error
 
   const primary = rows?.find((row) => row.is_primary) ?? rows?.[0]
+  const normalizedEmail = contact.email ? sanitizeEmail(contact.email) : null
+  const currentNormalizedEmail = primary?.email ? sanitizeEmail(primary.email) : null
+
+  if (normalizedEmail && normalizedEmail !== currentNormalizedEmail) {
+    await assertAuthEmailAvailable(normalizedEmail, {
+      excludeUserId: primary?.user_id ?? null,
+      message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+    })
+  }
+
   if (primary) {
     const { error: updateError } = await supabase
       .from('patient_responsibles')
       .update({
-        email: contact.email,
+        email: normalizedEmail,
         phone: contact.phone,
       })
       .eq('id', primary.id)
@@ -410,12 +450,12 @@ export async function savePrimaryResponsibleContact(
     return
   }
 
-  if (!contact.email && !contact.phone) return
+  if (!normalizedEmail && !contact.phone) return
 
   const { error: insertError } = await supabase.from('patient_responsibles').insert({
     patient_id: patientId,
     full_name: patientName,
-    email: contact.email,
+    email: normalizedEmail,
     phone: contact.phone,
     is_primary: true,
   })

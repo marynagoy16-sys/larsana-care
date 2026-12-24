@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
+import { sanitizeEmail } from '@/lib/sanitize'
+import { mapSupabaseError } from '@/lib/supabase-errors'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -18,6 +20,12 @@ import { centsToReaisInput } from '@/services/pricing'
 import { usePatient } from '@/hooks/queries/usePatients'
 import { useUpdatePatient } from '@/hooks/mutations/usePatientMutations'
 import { cancelOpenWorkForDeath, savePrimaryResponsibleContact } from '@/services/patients'
+import {
+  assertAuthEmailAvailable,
+  checkAuthEmailExists,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 import { patientLevelLabels, attendancePeriodLabels } from '@/constants/labels'
 import { Checkbox } from '@/components/ui/checkbox'
 import { PatientCareStatusSelect } from '@/components/forms/PatientCareStatusSelect'
@@ -30,6 +38,7 @@ export function PatientEditPage() {
   const navigate = useNavigate()
   const { data: patient, isLoading } = usePatient(id)
   const updatePatient = useUpdatePatient()
+  const [isSaving, setIsSaving] = useState(false)
   const { data: professionals = [] } = useQuery({
     queryKey: ['admin', 'professionals', 'options'],
     queryFn: async () => {
@@ -119,6 +128,38 @@ export function PatientEditPage() {
     return <div className="p-6 text-muted-foreground">Paciente não encontrado.</div>
   }
 
+  const responsibles = patient.patient_responsibles ?? []
+  const primaryResponsible = responsibles.find((item) => item.is_primary) ?? responsibles[0]
+  const currentResponsibleEmail = primaryResponsible?.email ? sanitizeEmail(primaryResponsible.email) : ''
+
+  const verifyResponsibleEmailAvailability = async (emailValue: string): Promise<boolean> => {
+    const clean = sanitizeEmail(emailValue)
+    if (!clean || !isValidEmailSyntax(clean) || clean === currentResponsibleEmail) {
+      if (form.formState.errors.responsible_email?.type === 'manual') {
+        form.clearErrors('responsible_email')
+      }
+      return true
+    }
+    try {
+      const exists = await checkAuthEmailExists(clean, {
+        excludeUserId: primaryResponsible?.user_id ?? null,
+      })
+      if (exists) {
+        form.setError('responsible_email', {
+          type: 'manual',
+          message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+        })
+        return false
+      }
+      if (form.formState.errors.responsible_email?.type === 'manual') {
+        form.clearErrors('responsible_email')
+      }
+      return true
+    } catch {
+      return true
+    }
+  }
+
   return (
     <CrudDrawer
       open
@@ -130,35 +171,57 @@ export function PatientEditPage() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(async (values) => {
-            await updatePatient.mutateAsync({
-              id,
-              values: {
-                full_name: values.full_name,
-                cpf: values.cpf,
-                birth_date: values.birth_date,
-                patient_level: values.patient_level,
-                care_status: values.care_status,
-                region_id: values.region_id,
-                city_id: values.city_id,
-                allocated_professional_id: values.allocated_professional_id,
-                suggested_weekly_frequency: values.suggested_weekly_frequency,
-                attendance_period: values.attendance_period,
-                technical_category: values.technical_category,
-                clinical_summary: values.clinical_summary,
-                is_valor_social: values.is_valor_social,
-                valor_social_amount_cents: values.is_valor_social ? reaisToCents(values.valor_social_reais) : null,
-                payment_timing: values.payment_timing,
-                death_date: values.care_status === 'OBITO' ? values.death_date : null,
-              },
-            })
-            await savePrimaryResponsibleContact(id, values.full_name, {
-              email: values.responsible_email,
-              phone: values.responsible_phone,
-            })
-            if (values.care_status === 'OBITO') {
-              await cancelOpenWorkForDeath(id)
+            setIsSaving(true)
+            try {
+              const normalizedEmail = values.responsible_email ? sanitizeEmail(values.responsible_email) : ''
+              if (normalizedEmail && normalizedEmail !== currentResponsibleEmail) {
+                try {
+                  await assertAuthEmailAvailable(normalizedEmail, {
+                    excludeUserId: primaryResponsible?.user_id ?? null,
+                    message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+                  })
+                } catch (err) {
+                  const message = err instanceof Error ? err.message : EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE
+                  form.setError('responsible_email', { type: 'manual', message })
+                  toast.error(message)
+                  return
+                }
+              }
+
+              await updatePatient.mutateAsync({
+                id,
+                values: {
+                  full_name: values.full_name,
+                  cpf: values.cpf,
+                  birth_date: values.birth_date,
+                  patient_level: values.patient_level,
+                  care_status: values.care_status,
+                  region_id: values.region_id,
+                  city_id: values.city_id,
+                  allocated_professional_id: values.allocated_professional_id,
+                  suggested_weekly_frequency: values.suggested_weekly_frequency,
+                  attendance_period: values.attendance_period,
+                  technical_category: values.technical_category,
+                  clinical_summary: values.clinical_summary,
+                  is_valor_social: values.is_valor_social,
+                  valor_social_amount_cents: values.is_valor_social ? reaisToCents(values.valor_social_reais) : null,
+                  payment_timing: values.payment_timing,
+                  death_date: values.care_status === 'OBITO' ? values.death_date : null,
+                },
+              })
+              await savePrimaryResponsibleContact(id, values.full_name, {
+                email: values.responsible_email,
+                phone: values.responsible_phone,
+              })
+              if (values.care_status === 'OBITO') {
+                await cancelOpenWorkForDeath(id)
+              }
+              navigate(`/admin/pacientes/${id}`)
+            } catch (err) {
+              toast.error(mapSupabaseError(err instanceof Error ? err : new Error('Não foi possível salvar as alterações.')))
+            } finally {
+              setIsSaving(false)
             }
-            navigate(`/admin/pacientes/${id}`)
           }, () => {
             toast.error('Não foi possível salvar. Revise os campos destacados.')
           })}
@@ -176,7 +239,24 @@ export function PatientEditPage() {
           <FormField control={form.control} name="responsible_email" render={({ field }) => (
             <FormItem>
               <FormLabel>E-mail do responsável</FormLabel>
-              <FormControl><Input type="email" autoComplete="off" {...field} value={field.value ?? ''} /></FormControl>
+              <FormControl>
+                <Input
+                  type="email"
+                  autoComplete="off"
+                  {...field}
+                  value={field.value ?? ''}
+                  onChange={(e) => {
+                    field.onChange(e)
+                    if (form.formState.errors.responsible_email?.type === 'manual') {
+                      form.clearErrors('responsible_email')
+                    }
+                  }}
+                  onBlur={(e) => {
+                    field.onBlur()
+                    void verifyResponsibleEmailAvailability(e.target.value)
+                  }}
+                />
+              </FormControl>
               <p className="text-xs text-muted-foreground">
                 O aplicativo não tem login do paciente. Quem entra é o responsável principal, com o e-mail da conta vinculada a ele.
               </p>
@@ -367,7 +447,7 @@ export function PatientEditPage() {
           )} />
           <FormActions
             onCancel={() => navigate(`/admin/pacientes/${id}`)}
-            isSubmitting={updatePatient.isPending}
+            isSubmitting={isSaving || updatePatient.isPending}
             submitLabel="Salvar"
           />
         </form>

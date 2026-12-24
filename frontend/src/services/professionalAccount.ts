@@ -1,4 +1,9 @@
+import { sanitizeEmail } from '@/lib/sanitize'
 import { supabase } from '@/lib/supabase'
+import {
+  assertAuthEmailAvailable,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+} from '@/services/authEmailCheck'
 import type { PpProfileValues } from '@/schemas/ppProfile'
 
 const PROFESSIONAL_DOCS_BUCKET = 'professional-documents'
@@ -57,11 +62,17 @@ export async function savePpProfile(values: PpProfileValues): Promise<void> {
   const professionalId = await getProfessionalIdForCurrentUser()
   if (!professionalId) throw new Error('Profissional não encontrado')
 
+  const normalizedEmail = sanitizeEmail(values.email)
+  await assertAuthEmailAvailable(normalizedEmail, {
+    excludeUserId: user.id,
+    message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  })
+
   const { error: proError } = await supabase
     .from('professionals')
     .update({
       full_name: values.full_name,
-      email: values.email,
+      email: normalizedEmail,
       profession: values.profession,
       asaas_wallet_id: values.asaas_wallet_id.trim() || null,
     })
@@ -73,7 +84,7 @@ export async function savePpProfile(values: PpProfileValues): Promise<void> {
     .from('profiles')
     .update({
       full_name: values.full_name,
-      email: values.email,
+      email: normalizedEmail,
     })
     .eq('id', user.id)
 

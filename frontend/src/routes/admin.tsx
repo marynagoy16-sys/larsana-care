@@ -91,6 +91,9 @@ const UsersConfigPage = lazyAdmin('UsersConfigPage')
 const AuditPage = lazyAdmin('AuditPage')
 const SupportPage = lazyAdmin('SupportPage')
 const SettingsPage = lazyAdmin('SettingsPage')
+const AdminPerfilPage = lazy(() =>
+  import('@/pages/admin/AdminPerfilPage').then((m) => ({ default: m.AdminPerfilPage })),
+)
 const TreatmentPausesPage = lazyAdmin('TreatmentPausesPage')
 const TreatmentPauseDetailPage = lazyAdmin('TreatmentPauseDetailPage')
 const NpsReportPage = lazyAdmin('NpsReportPage')
@@ -196,6 +199,7 @@ export const adminRoutes: RouteObject[] = [
       { path: 'larsanapill/categorias/:id', element: staffRoute(<LarsanaPillCategoryDetailPage />, operacaoRoles) },
       { path: 'suporte', element: staffRoute(<SupportPage />, adminOnly) },
       { path: 'configuracoes', element: staffRoute(<SettingsPage />) },
+      { path: 'perfil', element: staffRoute(<AdminPerfilPage />) },
     ],
   },
 ]

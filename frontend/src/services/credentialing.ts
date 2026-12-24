@@ -1,5 +1,9 @@
 import { supabase } from '@/lib/supabase'
-import { sanitizeStorageFileName } from '@/lib/sanitize'
+import { sanitizeEmail, sanitizeStorageFileName } from '@/lib/sanitize'
+import {
+  assertAuthEmailAvailable,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+} from '@/services/authEmailCheck'
 import { mapSupabaseError } from '@/lib/supabase-errors'
 import {
   PP_CATEGORIAS_TERM,
@@ -110,7 +114,15 @@ export async function loadCredentialingSnapshot(): Promise<CredentialingSnapshot
 }
 
 export async function saveDadosStep(values: DadosStepValues) {
+  const { data: { user } } = await supabase.auth.getUser()
   const professionalId = await requireProfessionalId()
+  const normalizedEmail = sanitizeEmail(values.email)
+
+  await assertAuthEmailAvailable(normalizedEmail, {
+    excludeUserId: user?.id ?? null,
+    message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  })
+
   const { error } = await supabase
     .from('professionals')
     .update({
@@ -118,7 +130,7 @@ export async function saveDadosStep(values: DadosStepValues) {
       person_type: values.person_type,
       cpf_cnpj: values.cpf_cnpj,
       birth_date: values.birth_date,
-      email: values.email,
+      email: normalizedEmail,
       phone: values.phone,
       address: values.address,
       profession: values.profession,

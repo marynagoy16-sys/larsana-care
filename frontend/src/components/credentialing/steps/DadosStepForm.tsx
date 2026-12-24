@@ -8,6 +8,12 @@ import { MaskedInput } from '@/components/forms/MaskedInput'
 import { dadosStepSchema, type DadosStepValues } from '@/schemas/credentialing'
 import { personTypeLabels, professionTypeLabels } from '@/constants/labels'
 import type { CredentialingSnapshot } from '@/lib/credentialingModel'
+import { supabase } from '@/lib/supabase'
+import {
+  checkAuthEmailExists,
+  EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+  isValidEmailSyntax,
+} from '@/services/authEmailCheck'
 
 type Props = {
   snapshot: CredentialingSnapshot
@@ -148,7 +154,40 @@ export function DadosStepForm({ snapshot, onSubmit, disabled }: Props) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>E-mail</FormLabel>
-                <FormControl><Input type="email" {...field} disabled={disabled} /></FormControl>
+                <FormControl>
+                  <Input
+                    type="email"
+                    {...field}
+                    disabled={disabled}
+                    onChange={(e) => {
+                      field.onChange(e)
+                      if (form.formState.errors.email?.type === 'manual') {
+                        form.clearErrors('email')
+                      }
+                    }}
+                    onBlur={async (e) => {
+                      field.onBlur()
+                      const val = e.target.value
+                      if (!isValidEmailSyntax(val)) return
+                      try {
+                        const { data: { session } } = await supabase.auth.getSession()
+                        const exists = await checkAuthEmailExists(val, {
+                          excludeUserId: session?.user?.id ?? null,
+                        })
+                        if (exists) {
+                          form.setError('email', {
+                            type: 'manual',
+                            message: EMAIL_IN_USE_BY_ANOTHER_ACCOUNT_MESSAGE,
+                          })
+                        } else if (form.formState.errors.email?.type === 'manual') {
+                          form.clearErrors('email')
+                        }
+                      } catch {
+                        // Validação no submit continua protegendo.
+                      }
+                    }}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
