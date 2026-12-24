@@ -103,11 +103,17 @@ function isVisibleTreatmentCycle(status: string): boolean {
   return status !== 'rascunho'
 }
 
-async function loadPendingChargesByCycleId(): Promise<Map<string, string>> {
-  const { data, error } = await supabase
+async function loadPendingChargesByCycleId(patientId?: string | null): Promise<Map<string, string>> {
+  let query = supabase
     .from('charges_patient')
     .select('id, cycle_id')
     .in('payment_status', ['pendente', 'vencido'])
+
+  if (patientId) {
+    query = query.eq('patient_id', patientId)
+  }
+
+  const { data, error } = await query
 
   if (error) throw error
 
@@ -122,18 +128,25 @@ async function loadPendingChargesByCycleId(): Promise<Map<string, string>> {
   return map
 }
 
-export async function loadPatientTreatmentPage(): Promise<PatientTreatmentPageData> {
+export async function loadPatientTreatmentPage(
+  patientId?: string | null,
+): Promise<PatientTreatmentPageData> {
+  let cyclesQuery = supabase
+    .from('care_cycles')
+    .select(
+      `id, cycle_number, status, payment_status, session_count,
+    professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
+    care_sessions ( status, scheduled_at )`,
+    )
+    .neq('status', 'rascunho')
+
+  if (patientId) {
+    cyclesQuery = cyclesQuery.eq('patient_id', patientId)
+  }
+
   const [{ data, error }, pendingChargesByCycleId] = await Promise.all([
-    supabase
-      .from('care_cycles')
-      .select(
-        `id, cycle_number, status, payment_status, session_count,
-      professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
-      care_sessions ( status, scheduled_at )`,
-      )
-      .neq('status', 'rascunho')
-      .order('created_at', { ascending: false }),
-    loadPendingChargesByCycleId(),
+    cyclesQuery.order('created_at', { ascending: false }),
+    loadPendingChargesByCycleId(patientId),
   ])
 
   if (error) throw error
@@ -199,5 +212,6 @@ export async function loadPatientCycleDetail(cycleId: string): Promise<PatientCy
 
 export const patientTreatmentQueryKeys = {
   list: ['paciente', 'cycles-list'] as const,
+  listForPatient: (patientId?: string | null) => ['paciente', 'cycles-list', patientId ?? 'default'] as const,
   detail: (cycleId: string) => ['paciente', 'cycle-detail', cycleId] as const,
 }

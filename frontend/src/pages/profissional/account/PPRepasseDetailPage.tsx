@@ -7,6 +7,7 @@ import { RepasseStatusBadge, RepasseStatusIcon } from '@/components/profissional
 import { DetailPageSkeleton } from '@/components/crud/list-page/CrudListSkeleton'
 import { CrudScrollPageLayout } from '@/components/crud/list-page/CrudScrollPageLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/button'
 import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
@@ -68,7 +69,7 @@ export function PPRepasseDetailPage() {
   const { id } = useParams<{ id: string }>()
   const queryClient = useQueryClient()
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['pp', 'transfers', id, 'detail'],
     queryFn: () => getPPRepasseDetail(id!),
     enabled: !!id,
@@ -91,6 +92,24 @@ export function PPRepasseDetailPage() {
         {header}
         <CrudScrollPageLayout>
           <DetailPageSkeleton fields={8} />
+        </CrudScrollPageLayout>
+      </>
+    )
+  }
+
+  if (isError) {
+    return (
+      <>
+        {header}
+        <CrudScrollPageLayout>
+          <div className="rounded-xl border border-border bg-card p-6 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os detalhes deste repasse.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
         </CrudScrollPageLayout>
       </>
     )
@@ -152,7 +171,7 @@ export function PPRepasseDetailPage() {
             </CascadeItem>
           )}
 
-          {data.status === 'aguardando_nf' ? (
+          {data.patient_billing && (data.status === 'aguardando_nf' || data.status === 'aguardando_validacao') ? (
             <CascadeItem>
               <PatientBillingCopyCard patient={data.patient_billing} />
             </CascadeItem>

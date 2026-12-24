@@ -1,18 +1,20 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarClock, ChevronRight } from 'lucide-react'
+import { useActivePatient } from '@/contexts/ActivePatientContext'
 import { listPendingSchedulingProposalsForPatient } from '@/services/scheduling'
 import { listPendingSubOffersForPatient } from '@/services/sessionReschedule'
 
 export function PatientHomeSchedulingBanner() {
+  const { activePatientId } = useActivePatient()
   const { data: proposals = [] } = useQuery({
-    queryKey: ['paciente', 'scheduling_proposals'],
-    queryFn: () => listPendingSchedulingProposalsForPatient(),
+    queryKey: ['paciente', 'scheduling_proposals', activePatientId ?? 'all'],
+    queryFn: () => listPendingSchedulingProposalsForPatient({ patientId: activePatientId }),
   })
 
   const { data: subOffers = [] } = useQuery({
-    queryKey: ['paciente', 'sub_offers'],
-    queryFn: listPendingSubOffersForPatient,
+    queryKey: ['paciente', 'sub_offers', activePatientId ?? 'all'],
+    queryFn: () => listPendingSubOffersForPatient(activePatientId),
   })
 
   const pendingCount = proposals.length + subOffers.length

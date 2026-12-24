@@ -13,6 +13,16 @@ export type PatientServiceDemand = {
   assigned_professional_id: string | null
 }
 
+export type PatientServiceAssessmentSummary = {
+  id: string
+  status: string
+  created_at: string
+  proposal_sent_at: string | null
+  response_deadline_at: string | null
+  family_response: string | null
+  responded_at: string | null
+}
+
 export type PatientServiceStatus = {
   linked: boolean
   patient_id?: string
@@ -22,6 +32,10 @@ export type PatientServiceStatus = {
   region_name?: string | null
   service_available?: boolean
   primary_address_id?: string | null
+  primary_address?: string | null
+  has_active_cycle?: boolean
+  can_request_again?: boolean
+  latest_assessment?: PatientServiceAssessmentSummary | null
   active_demand?: PatientServiceDemand | null
   waitlist?: { id: string; status: string; created_at: string } | null
 }
@@ -30,11 +44,37 @@ export type PatientRequestPrefill = {
   patientFullName: string
   patientCpf: string
   birthDate: string
+  birthPlace: string
+  maritalStatus: '' | PatientServiceRequestValues['maritalStatus']
+  gender: '' | PatientServiceRequestValues['gender']
   responsibleFullName: string
   responsibleCpf: string
   attendancePeriod: '' | 'MANHA' | 'TARDE' | 'NOITE' | 'INDIFERENTE'
   diagnosticHypothesis: string
   referralSource: '' | PatientServiceRequestValues['referralSource']
+}
+
+export type CreateAdditionalPatientInput = {
+  patientFullName: string
+  responsiblePhone?: string | null
+  useSameAddressFromPatientId?: string | null
+  street?: string | null
+  number?: string | null
+  complement?: string | null
+  neighborhood?: string | null
+  postalCode?: string | null
+  cityId?: string | null
+  cityName?: string | null
+  state?: string | null
+}
+
+export type CreateAdditionalPatientResult = {
+  success: boolean
+  patient_id: string
+  region_id: string | null
+  city_name: string | null
+  state_code: string | null
+  service_available: boolean
 }
 
 export type PatientServiceLegalTerm = {
@@ -77,22 +117,59 @@ export async function getPendingAssessmentRequestCharge(
   return data
 }
 
-export async function getPatientServiceStatus(): Promise<PatientServiceStatus> {
-  const { data, error } = await supabase.rpc('patient_get_service_status' as never)
+export async function getPatientServiceStatus(
+  patientId?: string | null,
+): Promise<PatientServiceStatus> {
+  const { data, error } = await supabase.rpc('patient_get_service_status' as never, {
+    p_patient_id: patientId ?? null,
+  } as never)
   if (error) throw error
   return (data ?? { linked: false }) as PatientServiceStatus
 }
 
-export async function getPatientRequestPrefill(): Promise<PatientRequestPrefill | null> {
-  const status = await getPatientServiceStatus()
-  if (!status.linked || !status.patient_id) return null
+export async function createAdditionalPatient(
+  input: CreateAdditionalPatientInput,
+): Promise<CreateAdditionalPatientResult> {
+  const { data, error } = await supabase.rpc('patient_create_additional_patient' as never, {
+    p_patient_full_name: input.patientFullName,
+    p_responsible_phone: input.responsiblePhone ?? null,
+    p_use_same_address_from_patient_id: input.useSameAddressFromPatientId ?? null,
+    p_street: input.street ?? null,
+    p_number: input.number ?? null,
+    p_complement: input.complement ?? null,
+    p_neighborhood: input.neighborhood ?? null,
+    p_postal_code: input.postalCode ?? null,
+    p_city_id: input.cityId ?? null,
+    p_city_name: input.cityName ?? null,
+    p_state: input.state ?? null,
+  } as never)
 
-  const patientId = status.patient_id
+  if (error) throw error
+  const result = data as CreateAdditionalPatientResult
+  if (result?.patient_id && !input.useSameAddressFromPatientId) {
+    try {
+      await ensurePatientPrimaryAddressGeocoded(result.patient_id)
+    } catch {
+      // geocodificação será tentada novamente antes da abertura da demanda
+    }
+  }
+  return result
+}
+
+export async function getPatientRequestPrefill(
+  requestedPatientId?: string | null,
+): Promise<PatientRequestPrefill | null> {
+  let patientId = requestedPatientId ?? null
+  if (!patientId) {
+    const status = await getPatientServiceStatus()
+    if (!status.linked || !status.patient_id) return null
+    patientId = status.patient_id
+  }
 
   const { data: patient, error: patientError } = await supabase
     .from('patients')
     .select(
-      'full_name, cpf, birth_date, attendance_period, diagnostic_hypothesis, referral_source',
+      'full_name, cpf, birth_date, birth_place, marital_status, gender, attendance_period, diagnostic_hypothesis, referral_source',
     )
     .eq('id', patientId)
     .maybeSingle()
@@ -125,6 +202,9 @@ export async function getPatientRequestPrefill(): Promise<PatientRequestPrefill 
     patientFullName: patient.full_name ?? '',
     patientCpf: patient.cpf ?? '',
     birthDate: patient.birth_date ?? '',
+    birthPlace: patient.birth_place ?? '',
+    maritalStatus: (patient.marital_status as PatientRequestPrefill['maritalStatus']) ?? '',
+    gender: (patient.gender as PatientRequestPrefill['gender']) ?? '',
     responsibleFullName: responsible?.full_name ?? '',
     responsibleCpf: responsible?.cpf ?? '',
     attendancePeriod: (patient.attendance_period as PatientRequestPrefill['attendancePeriod']) ?? '',
@@ -183,10 +263,15 @@ export type CompleteAssessmentCheckoutResult = {
 
 export async function prepareServiceRequest(
   values: PatientServiceRequestValues,
+  patientId?: string | null,
 ): Promise<PrepareServiceRequestResult> {
-  const status = await getPatientServiceStatus()
-  if (status.patient_id) {
-    await ensurePatientPrimaryAddressGeocoded(status.patient_id)
+  const targetPatientId = patientId ?? (await getPatientServiceStatus()).patient_id ?? null
+  if (targetPatientId) {
+    try {
+      await ensurePatientPrimaryAddressGeocoded(targetPatientId)
+    } catch {
+      // mantém fluxo caso serviço de geocodificação esteja indisponível
+    }
   }
 
   const { data, error } = await supabase.rpc('patient_prepare_service_request' as never, {
@@ -202,6 +287,7 @@ export async function prepareServiceRequest(
     p_marital_status: values.maritalStatus,
     p_gender: values.gender,
     p_terms_accepted: values.termsAccepted,
+    p_patient_id: targetPatientId,
   } as never)
 
   if (error) throw error
@@ -210,9 +296,11 @@ export async function prepareServiceRequest(
 
 export async function createAssessmentRequestCharge(
   paymentMethod: 'PIX' | 'BOLETO' = 'PIX',
+  patientId?: string | null,
 ): Promise<CreateAssessmentChargeResult> {
   const { data, error } = await supabase.rpc('patient_create_assessment_request_charge' as never, {
     p_payment_method: paymentMethod,
+    p_patient_id: patientId ?? null,
   } as never)
   if (error) throw error
   return data as CreateAssessmentChargeResult
@@ -247,7 +335,9 @@ export async function syncAssessmentChargeWithAsaas(
   }
 }
 
-export async function simulateAssessmentCheckout(): Promise<{
+export async function simulateAssessmentCheckout(
+  patientId?: string | null,
+): Promise<{
   chargeId: string
   alreadyPaid: boolean
 }> {
@@ -255,12 +345,16 @@ export async function simulateAssessmentCheckout(): Promise<{
     throw new Error('Simulação de pagamento indisponível neste ambiente.')
   }
 
-  const status = await getPatientServiceStatus()
-  if (status.patient_id) {
-    await ensurePatientPrimaryAddressGeocoded(status.patient_id)
+  const targetPatientId = patientId ?? (await getPatientServiceStatus()).patient_id ?? null
+  if (targetPatientId) {
+    try {
+      await ensurePatientPrimaryAddressGeocoded(targetPatientId)
+    } catch {
+      // mantém fluxo
+    }
   }
 
-  const charge = await createAssessmentRequestCharge('PIX')
+  const charge = await createAssessmentRequestCharge('PIX', targetPatientId)
   if (charge.already_paid) {
     return { chargeId: charge.charge_id ?? '', alreadyPaid: true }
   }
@@ -277,7 +371,7 @@ export async function completeAssessmentCheckout(
   assessmentFeeCents: number,
   paymentMethod: 'PIX' | 'BOLETO' = 'PIX',
 ): Promise<CompleteAssessmentCheckoutResult> {
-  const charge = await createAssessmentRequestCharge(paymentMethod)
+  const charge = await createAssessmentRequestCharge(paymentMethod, patientId)
   if (charge.already_paid) {
     return { chargeId: charge.charge_id ?? '', alreadyPaid: true, asaasSyncFailed: false }
   }
@@ -302,8 +396,9 @@ export async function completeAssessmentCheckout(
 
 export async function submitServiceRequest(
   values: PatientServiceRequestValues,
+  patientId?: string | null,
 ): Promise<RequestAttendanceResult> {
-  const prep = await prepareServiceRequest(values)
+  const prep = await prepareServiceRequest(values, patientId)
   if (!prep.success) {
     return {
       success: false,
@@ -323,6 +418,7 @@ export async function submitServiceRequest(
       p_responsible_full_name: values.responsibleFullName || null,
       p_responsible_cpf: values.responsibleCpf || null,
       p_terms_accepted: values.termsAccepted,
+      p_patient_id: prep.patient_id ?? patientId ?? null,
     } as never)
     if (error) throw error
     return data as RequestAttendanceResult
@@ -344,9 +440,13 @@ export async function requestAttendance(notes?: string): Promise<RequestAttendan
   return data as RequestAttendanceResult
 }
 
-export async function joinWaitlist(notes?: string): Promise<JoinWaitlistResult> {
+export async function joinWaitlist(
+  notes?: string,
+  patientId?: string | null,
+): Promise<JoinWaitlistResult> {
   const { data, error } = await supabase.rpc('patient_join_waitlist' as never, {
     p_notes: notes ?? null,
+    p_patient_id: patientId ?? null,
   } as never)
   if (error) throw error
   return data as JoinWaitlistResult
@@ -354,8 +454,12 @@ export async function joinWaitlist(notes?: string): Promise<JoinWaitlistResult> 
 
 export const patientServiceQueryKeys = {
   status: ['paciente', 'service-status'] as const,
+  statusForPatient: (patientId?: string | null) =>
+    ['paciente', 'service-status', patientId ?? 'default'] as const,
   pendingAssessmentCharge: (patientId: string) =>
     ['paciente', 'pending-assessment-charge', patientId] as const,
   prefill: ['paciente', 'service-request-prefill'] as const,
+  prefillForPatient: (patientId?: string | null) =>
+    ['paciente', 'service-request-prefill', patientId ?? 'default'] as const,
   legalTerms: ['paciente', 'service-request-legal-terms'] as const,
 }

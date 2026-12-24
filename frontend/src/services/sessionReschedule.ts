@@ -91,8 +91,10 @@ export async function ppRescheduleAfterSubRejection(
   return data as unknown as Record<string, unknown>
 }
 
-export async function listPendingSubOffersForPatient(): Promise<SessionRescheduleRequest[]> {
-  const { data, error } = await supabase
+export async function listPendingSubOffersForPatient(
+  patientId?: string | null,
+): Promise<SessionRescheduleRequest[]> {
+  let query = supabase
     .from('session_reschedule_requests')
     .select(`
       id, session_id, cycle_id, patient_id, responsible_professional_id,
@@ -101,7 +103,12 @@ export async function listPendingSubOffersForPatient(): Promise<SessionReschedul
       certificate_storage_path, created_at
     `)
     .eq('status', 'sub_offered')
-    .order('created_at', { ascending: false })
+
+  if (patientId) {
+    query = query.eq('patient_id', patientId)
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false })
 
   if (error) throw error
   return (data ?? []) as SessionRescheduleRequest[]

@@ -128,7 +128,7 @@ export async function ppRescheduleSession(
 }
 
 export async function listPendingSchedulingProposalsForPatient(options?: {
-  patientId?: string
+  patientId?: string | null
   demandId?: string
 }): Promise<SchedulingProposal[]> {
   const { data, error } = await supabase.rpc('patient_list_pending_scheduling_proposals' as never, {
@@ -136,7 +136,11 @@ export async function listPendingSchedulingProposalsForPatient(options?: {
   } as never)
 
   if (error) throw error
-  return (data ?? []) as unknown as SchedulingProposal[]
+  const rows = (data ?? []) as unknown as SchedulingProposal[]
+  if (options?.patientId) {
+    return rows.filter((proposal) => proposal.patient_id === options.patientId)
+  }
+  return rows
 }
 
 export async function getSchedulingProposal(id: string): Promise<SchedulingProposal | null> {

@@ -22,6 +22,7 @@ export function RegionsConfigPage() {
   const stats = useMemo(() => {
     const totalCities = rows.reduce((sum, row) => sum + row.city_count, 0)
     const totalNeighborhoods = rows.reduce((sum, row) => sum + row.neighborhood_count, 0)
+    const activeStates = new Set(rows.flatMap((row) => row.states ?? []))
 
     return [
       {
@@ -43,10 +44,13 @@ export function RegionsConfigPage() {
         footer: 'Selecionados nas regiões',
       },
       {
-        label: 'Catálogo SP',
-        value: 645,
+        label: 'Estados ativos',
+        value: activeStates.size,
         icon: MapPin,
-        footer: 'Municípios disponíveis no banco',
+        footer:
+          activeStates.size > 0
+            ? `${[...activeStates].sort().join(', ')} · Catálogo nacional (27 UFs)`
+            : 'Catálogo nacional (27 UFs · IBGE)',
       },
     ]
   }, [rows])
@@ -55,7 +59,7 @@ export function RegionsConfigPage() {
     <>
       <EntityListPage
         title="Regiões e cidades"
-        description="Configure cidades e bairros de cobertura por região operacional (A, B, C)"
+        description="Configure cidades de qualquer estado do Brasil e bairros de cobertura por região operacional (A, B, C)"
         queryKey={regionsQueryKeys.regionsWithStats}
         queryFn={async () => {
           const data = await listRegionsWithStats()

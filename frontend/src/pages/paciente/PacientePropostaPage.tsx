@@ -7,6 +7,8 @@ import { PageHeaderSkeleton } from '@/components/crud/list-page/CrudListSkeleton
 import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useSuppressBottomNav } from '@/contexts/PageFooterContext'
+import { useActivePatient } from '@/contexts/ActivePatientContext'
+import { PatientAssessmentCard } from '@/components/paciente/PatientAssessmentCard'
 import { PatientProposalSummary } from '@/components/paciente/PatientProposalSummary'
 import { CycleLegalAcceptanceFields } from '@/components/legal/CycleLegalAcceptanceFields'
 import {
@@ -29,12 +31,17 @@ import {
   assessmentFamilyResponseQueryKeys,
   getPatientProposalPreview,
 } from '@/services/assessmentFamilyResponse'
+import {
+  listPatientAssessments,
+  patientAssessmentsQueryKeys,
+} from '@/services/patientAssessments'
 import { loadPatientHome, patientPortalQueryKeys } from '@/services/patientPortal'
 import { toast } from 'sonner'
 
 export function PacientePropostaPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { activePatientId } = useActivePatient()
   const [chosenFrequency, setChosenFrequency] = useState<number | null>(null)
   const [acceptAnexoI, setAcceptAnexoI] = useState(false)
   const [acceptAnexoII, setAcceptAnexoII] = useState(false)
@@ -42,11 +49,21 @@ export function PacientePropostaPage() {
   const [declineOpen, setDeclineOpen] = useState(false)
 
   const homeQuery = useQuery({
-    queryKey: patientPortalQueryKeys.home,
-    queryFn: loadPatientHome,
+    queryKey: patientPortalQueryKeys.homeForPatient(activePatientId),
+    queryFn: () => loadPatientHome(activePatientId),
   })
 
   const pendingAssessment = homeQuery.data?.pendingProposal
+  const effectivePatientId = homeQuery.data?.linkedPatient?.patientId ?? activePatientId ?? null
+
+  const { data: fullAssessments = [] } = useQuery({
+    queryKey: patientAssessmentsQueryKeys.byPatient(effectivePatientId),
+    queryFn: () => listPatientAssessments(effectivePatientId),
+    enabled: Boolean(effectivePatientId),
+  })
+
+  const matchingFullAssessment =
+    fullAssessments.find((a) => a.id === pendingAssessment?.id) ?? null
 
   const previewQuery = useQuery({
     queryKey: assessmentFamilyResponseQueryKeys.preview(pendingAssessment?.id ?? ''),
@@ -173,6 +190,12 @@ export function PacientePropostaPage() {
           <CascadeItem>
             <PatientProposalSummary preview={preview} selectedOption={selectedOption} />
           </CascadeItem>
+
+          {matchingFullAssessment ? (
+            <CascadeItem>
+              <PatientAssessmentCard assessment={matchingFullAssessment} variant="compact" />
+            </CascadeItem>
+          ) : null}
 
           <CascadeItem>
             <PatientWeeklyFrequencyPicker

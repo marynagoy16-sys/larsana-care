@@ -62,6 +62,7 @@ function fieldError(errors: Record<string, string>, key: string) {
 }
 
 interface ServiceRequestFormProps {
+  patientId?: string | null
   onPrepare: (values: PatientServiceRequestValues) => Promise<{
     canCheckout: boolean
     noCoverage?: boolean
@@ -74,11 +75,17 @@ interface ServiceRequestFormProps {
     patientId: string
     assessmentFeeCents: number
   }) => Promise<void>
-  onSimulate?: () => Promise<void>
+  onSimulate?: (patientId?: string | null) => Promise<void>
   submitting?: boolean
 }
 
-export function ServiceRequestForm({ onPrepare, onCheckout, onSimulate, submitting }: ServiceRequestFormProps) {
+export function ServiceRequestForm({
+  patientId,
+  onPrepare,
+  onCheckout,
+  onSimulate,
+  submitting,
+}: ServiceRequestFormProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [patientFullName, setPatientFullName] = useState('')
   const [patientCpf, setPatientCpf] = useState('')
@@ -100,8 +107,8 @@ export function ServiceRequestForm({ onPrepare, onCheckout, onSimulate, submitti
   } | null>(null)
 
   const { data: prefill } = useQuery({
-    queryKey: patientServiceQueryKeys.prefill,
-    queryFn: getPatientRequestPrefill,
+    queryKey: patientServiceQueryKeys.prefillForPatient(patientId),
+    queryFn: () => getPatientRequestPrefill(patientId),
   })
 
   const { data: legalTerms = [] } = useQuery({
@@ -114,11 +121,14 @@ export function ServiceRequestForm({ onPrepare, onCheckout, onSimulate, submitti
     setPatientFullName(prefill.patientFullName)
     setPatientCpf(prefill.patientCpf ? formatCpf(prefill.patientCpf) : '')
     setBirthDate(prefill.birthDate)
+    setBirthPlace(prefill.birthPlace)
+    setMaritalStatus(prefill.maritalStatus || '')
+    setGender(prefill.gender || '')
     setResponsibleFullName(prefill.responsibleFullName)
     setResponsibleCpf(prefill.responsibleCpf ? formatCpf(prefill.responsibleCpf) : '')
-    if (prefill.attendancePeriod) setAttendancePeriod(prefill.attendancePeriod)
+    setAttendancePeriod(prefill.attendancePeriod || '')
     setDiagnosticHypothesis(prefill.diagnosticHypothesis)
-    if (prefill.referralSource) setReferralSource(prefill.referralSource)
+    setReferralSource(prefill.referralSource || '')
   }, [prefill])
 
   const responsibleRequired = useMemo(
@@ -536,7 +546,7 @@ export function ServiceRequestForm({ onPrepare, onCheckout, onSimulate, submitti
                   variant="outline"
                   className="w-full"
                   disabled={submitting}
-                  onClick={() => void onSimulate?.()}
+                  onClick={() => void onSimulate?.(checkoutMeta?.patientId ?? patientId)}
                 >
                   {submitting ? 'Confirmando…' : 'Simular pagamento confirmado'}
                 </Button>

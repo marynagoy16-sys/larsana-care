@@ -10,8 +10,10 @@ export type PatientChatMessage = {
   created_at: string
 }
 
-export async function getOrCreatePatientChatThread(): Promise<string> {
-  const { data, error } = await supabase.rpc('patient_get_or_create_chat_thread' as never)
+export async function getOrCreatePatientChatThread(patientId?: string | null): Promise<string> {
+  const { data, error } = await supabase.rpc('patient_get_or_create_chat_thread' as never, {
+    p_patient_id: patientId ?? null,
+  } as never)
   if (error) throw error
   return data as string
 }
@@ -56,6 +58,8 @@ export async function markPatientChatRead(threadId?: string): Promise<void> {
 
 export const patientChatQueryKeys = {
   thread: ['paciente', 'chat', 'thread'] as const,
+  threadForPatient: (patientId?: string | null) =>
+    ['paciente', 'chat', 'thread', patientId ?? 'default'] as const,
   messages: (threadId: string) => ['paciente', 'chat', 'messages', threadId] as const,
   unreadCount: ['paciente', 'chat', 'unread-count'] as const,
 }

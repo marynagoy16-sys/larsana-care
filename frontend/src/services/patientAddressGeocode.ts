@@ -46,6 +46,7 @@ export async function ensurePatientPrimaryAddressGeocoded(patientId: string): Pr
   const { error: updateError } = await supabase.rpc('patient_set_primary_address_coordinates' as never, {
     p_latitude: point.lat,
     p_longitude: point.lng,
+    p_patient_id: patientId,
   } as never)
 
   if (updateError) throw updateError

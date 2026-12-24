@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { PacienteEmptyState, PacienteSubpageShell } from '@/components/paciente/PacienteSubpageShell'
 import { formatCurrency, formatDate } from '@/lib/formatters'
 import { paymentStatusLabels } from '@/constants/labels'
+import { useActivePatient } from '@/contexts/ActivePatientContext'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -16,13 +17,19 @@ type ChargeRow = {
 }
 
 export function PacientePagamentosPage() {
+  const { activePatientId } = useActivePatient()
   const { data, isLoading } = useQuery({
-    queryKey: ['paciente', 'charges-list'],
+    queryKey: ['paciente', 'charges-list', activePatientId ?? 'all'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('charges_patient')
         .select('id, amount_cents, payment_status, due_date, description')
-        .order('due_date', { ascending: false })
+
+      if (activePatientId) {
+        query = query.eq('patient_id', activePatientId)
+      }
+
+      const { data, error } = await query.order('due_date', { ascending: false })
       if (error) throw error
       return (data ?? []) as ChargeRow[]
     },

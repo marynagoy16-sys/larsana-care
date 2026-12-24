@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { makeCityKey, normalizeSearchText } from '@/services/brGeography'
 import type { Database } from '@/types/database'
 import type { SearchOption } from '@/services/entitySearch'
 
@@ -20,10 +21,6 @@ export async function listCities(regionId?: string) {
   return data ?? []
 }
 
-function normalizeCitySearch(value: string) {
-  return value.trim().toLocaleLowerCase('pt-BR')
-}
-
 export function syncCityRegion(
   cityId: string,
   cities: Pick<City, 'id' | 'region_id'>[],
@@ -35,9 +32,12 @@ export function syncCityRegion(
 
 export async function searchCities(query: string, cities?: City[]): Promise<SearchOption[]> {
   const allCities = cities ?? await listCities()
-  const normalizedQuery = normalizeCitySearch(query)
+  const normalizedQuery = normalizeSearchText(query)
   const filtered = normalizedQuery
-    ? allCities.filter((city) => normalizeCitySearch(city.name).includes(normalizedQuery))
+    ? allCities.filter((city) => {
+        const hay = `${normalizeSearchText(city.name)} ${normalizeSearchText(city.state)}`
+        return hay.includes(normalizedQuery)
+      })
     : allCities
 
   return filtered.slice(0, 25).map((city) => ({
@@ -60,6 +60,7 @@ export async function findCityByNameAndState(name: string, state: string) {
     .select('id, name, state, region_id')
     .eq('state', state.trim().toUpperCase())
     .ilike('name', name.trim())
+    .limit(1)
     .maybeSingle()
   if (error) throw error
   return data
@@ -88,6 +89,7 @@ export async function listNeighborhoods(cityId: string) {
 export type RegionTableRow = Database['public']['Tables']['regions']['Row'] & {
   city_count: number
   neighborhood_count: number
+  states: string[]
 }
 
 export async function listRegionsWithStats(): Promise<RegionTableRow[]> {
@@ -111,10 +113,12 @@ export async function listRegionsWithStats(): Promise<RegionTableRow[]> {
       (sum, city) => sum + (neighborhoodCountByCity.get(city.id) ?? 0),
       0,
     )
+    const states = [...new Set(regionCities.map((city) => city.state.trim().toUpperCase()))].sort()
     return {
       ...region,
       city_count: regionCities.length,
       neighborhood_count,
+      states,
     }
   })
 }
@@ -136,38 +140,106 @@ export async function listRegionGeography(regionId: string) {
   return { cities, neighborhoodsByCity }
 }
 
+export type SyncRegionCityInput = {
+  id?: string | null
+  name: string
+  state: string
+  sp_municipality_id?: string | null
+}
+
+function formatCitiesDescription(cities: City[]): string {
+  const sorted = [...cities].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const hasMultipleStates = new Set(sorted.map((c) => c.state.toUpperCase())).size > 1
+  return sorted
+    .map((city) => (hasMultipleStates || city.state.toUpperCase() !== 'SP' ? `${city.name}/${city.state.toUpperCase()}` : city.name))
+    .join(', ')
+}
+
 export async function syncRegionCities(
   regionId: string,
-  municipalities: Array<{ id: string; name: string }>,
+  desiredCities: SyncRegionCityInput[],
 ) {
-  const existing = await listCities(regionId)
-  const selectedIds = new Set(municipalities.map((m) => m.id))
-  const existingByCatalogId = new Map(
-    existing.filter((c) => c.sp_municipality_id).map((c) => [c.sp_municipality_id!, c]),
+  const [existingInRegion, allCities, allRegions] = await Promise.all([
+    listCities(regionId),
+    listCities(),
+    listRegions(),
+  ])
+
+  const regionNameById = new Map(allRegions.map((r) => [r.id, `Região ${r.code}`]))
+  const existingByKey = new Map(
+    existingInRegion.map((city) => [makeCityKey(city.name, city.state), city]),
+  )
+  const otherRegionByKey = new Map(
+    allCities
+      .filter((city) => city.region_id !== regionId)
+      .map((city) => [makeCityKey(city.name, city.state), city]),
   )
 
-  const toInsert = municipalities.filter((m) => !existingByCatalogId.has(m.id))
+  const dedupedDesired = new Map<string, SyncRegionCityInput>()
+  for (const item of desiredCities) {
+    const cleanName = item.name.trim()
+    const cleanState = item.state.trim().toUpperCase()
+    if (!cleanName || cleanState.length !== 2) continue
+    const key = makeCityKey(cleanName, cleanState)
+    if (!dedupedDesired.has(key)) {
+      dedupedDesired.set(key, {
+        ...item,
+        name: cleanName,
+        state: cleanState,
+      })
+    }
+  }
+
+  for (const [key, item] of dedupedDesired) {
+    const conflict = otherRegionByKey.get(key)
+    if (conflict) {
+      const regionLabel = regionNameById.get(conflict.region_id) ?? 'outra região'
+      throw new Error(
+        `${item.name}/${item.state} já está vinculada à ${regionLabel}. Remova-a de lá antes de mover para esta região.`,
+      )
+    }
+  }
+
+  const toInsert = [...dedupedDesired.entries()]
+    .filter(([key]) => !existingByKey.has(key))
+    .map(([, item]) => ({
+      name: item.name,
+      state: item.state,
+      region_id: regionId,
+      sp_municipality_id: item.sp_municipality_id ?? null,
+    }))
+
   if (toInsert.length > 0) {
-    const { error } = await supabase.from('cities').insert(
-      toInsert.map((m) => ({
-        name: m.name,
-        state: 'SP',
-        region_id: regionId,
-        sp_municipality_id: m.id,
-      })),
-    )
+    const { error } = await supabase.from('cities').insert(toInsert)
     if (error) throw error
   }
 
-  const toDelete = existing.filter(
-    (city) => city.sp_municipality_id && !selectedIds.has(city.sp_municipality_id),
+  const toDelete = existingInRegion.filter(
+    (city) => !dedupedDesired.has(makeCityKey(city.name, city.state)),
   )
   for (const city of toDelete) {
     const { error } = await supabase.from('cities').delete().eq('id', city.id)
-    if (error) throw error
+    if (error) {
+      if (error.code === '23503') {
+        throw new Error(
+          `Não é possível remover ${city.name}/${city.state} porque já existem pacientes, endereços ou demandas vinculados a ela.`,
+        )
+      }
+      throw error
+    }
   }
 
-  return listCities(regionId)
+  const updatedCities = await listCities(regionId)
+
+  // Mantém a descrição da região em dia (melhor esforço, pois perfis gestão podem não ter UPDATE em regions).
+  const description = formatCitiesDescription(updatedCities)
+  await supabase
+    .from('regions')
+    .update({ cities_description: description || null })
+    .eq('id', regionId)
+    .then(() => undefined, () => undefined)
+
+  return updatedCities
 }
 
 export async function syncCityNeighborhoods(

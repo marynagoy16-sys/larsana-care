@@ -73,8 +73,8 @@ type ResponsibleRow = {
   } | null
 }
 
-export async function getLinkedPatient(): Promise<LinkedPatient | null> {
-  const { data, error } = await supabase
+export async function getLinkedPatient(patientId?: string | null): Promise<LinkedPatient | null> {
+  let query = supabase
     .from('patient_responsibles')
     .select(
       `full_name,
@@ -85,8 +85,12 @@ export async function getLinkedPatient(): Promise<LinkedPatient | null> {
         professionals:professionals!patients_allocated_professional_id_fkey ( full_name )
       )`,
     )
-    .limit(1)
-    .maybeSingle()
+
+  if (patientId) {
+    query = query.eq('patient_id', patientId)
+  }
+
+  const { data, error } = await query.limit(1).maybeSingle()
 
   if (error) throw error
   const row = data as ResponsibleRow | null
@@ -280,8 +284,10 @@ function formatRegionLabel(regionCode?: string | null, regionName?: string | nul
   return regionName
 }
 
-async function getPatientServiceRequestSummary(): Promise<PatientServiceRequestSummary | null> {
-  const status = await getPatientServiceStatus()
+async function getPatientServiceRequestSummary(
+  patientId?: string | null,
+): Promise<PatientServiceRequestSummary | null> {
+  const status = await getPatientServiceStatus(patientId)
   if (!status.linked) return null
 
   const hasActiveDemand = Boolean(status.active_demand)
@@ -295,8 +301,8 @@ async function getPatientServiceRequestSummary(): Promise<PatientServiceRequestS
   }
 }
 
-export async function loadPatientHome(): Promise<PatientHomeContext> {
-  const linkedPatient = await getLinkedPatient()
+export async function loadPatientHome(patientId?: string | null): Promise<PatientHomeContext> {
+  const linkedPatient = await getLinkedPatient(patientId)
   if (!linkedPatient) {
     return {
       linkedPatient: null,
@@ -311,7 +317,7 @@ export async function loadPatientHome(): Promise<PatientHomeContext> {
 
   const [context, serviceRequest] = await Promise.all([
     getPatientHomeContext(linkedPatient.patientId),
-    getPatientServiceRequestSummary(),
+    getPatientServiceRequestSummary(linkedPatient.patientId),
   ])
 
   return { linkedPatient, ...context, serviceRequest }
@@ -319,5 +325,6 @@ export async function loadPatientHome(): Promise<PatientHomeContext> {
 
 export const patientPortalQueryKeys = {
   home: ['paciente', 'home'] as const,
+  homeForPatient: (patientId?: string | null) => ['paciente', 'home', patientId ?? 'default'] as const,
   proposta: (assessmentId: string) => ['paciente', 'proposta', assessmentId] as const,
 }

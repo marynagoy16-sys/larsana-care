@@ -8,6 +8,7 @@ import { ChatSchedulingOffer } from '@/components/paciente/ChatSchedulingOffer'
 import { ChatSessionReminder } from '@/components/paciente/ChatSessionReminder'
 import { ChatSubOffer } from '@/components/paciente/ChatSubOffer'
 import { PatientChatMessageBody } from '@/components/paciente/PatientChatMessageBody'
+import { useActivePatient } from '@/contexts/ActivePatientContext'
 import { cn } from '@/lib/utils'
 import {
   getOrCreatePatientChatThread,
@@ -26,6 +27,7 @@ import { formatDateTime } from '@/lib/formatters'
 
 export function PacienteChatPage() {
   const queryClient = useQueryClient()
+  const { activePatientId } = useActivePatient()
   const [searchParams] = useSearchParams()
   const highlightProposalId = searchParams.get('proposal')
   const highlightRequestId = searchParams.get('request')
@@ -33,8 +35,8 @@ export function PacienteChatPage() {
   const highlightRef = useRef<HTMLDivElement>(null)
 
   const { data: threadId, isLoading: threadLoading } = useQuery({
-    queryKey: patientChatQueryKeys.thread,
-    queryFn: getOrCreatePatientChatThread,
+    queryKey: patientChatQueryKeys.threadForPatient(activePatientId),
+    queryFn: () => getOrCreatePatientChatThread(activePatientId),
   })
 
   const { data: messages = [], isLoading: messagesLoading } = useQuery({
@@ -49,8 +51,8 @@ export function PacienteChatPage() {
     isLoading: proposalsLoading,
     refetch: refetchProposals,
   } = useQuery({
-    queryKey: ['paciente', 'scheduling_proposals', 'chat'],
-    queryFn: () => listPendingSchedulingProposalsForPatient(),
+    queryKey: ['paciente', 'scheduling_proposals', 'chat', activePatientId ?? 'all'],
+    queryFn: () => listPendingSchedulingProposalsForPatient({ patientId: activePatientId }),
   })
 
   const {
@@ -58,8 +60,8 @@ export function PacienteChatPage() {
     isLoading: subOffersLoading,
     refetch: refetchSubOffers,
   } = useQuery({
-    queryKey: ['paciente', 'sub_offers', 'chat'],
-    queryFn: listPendingSubOffersForPatient,
+    queryKey: ['paciente', 'sub_offers', 'chat', activePatientId ?? 'all'],
+    queryFn: () => listPendingSubOffersForPatient(activePatientId),
   })
 
   const subOfferRequestIds = useMemo(

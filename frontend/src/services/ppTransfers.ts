@@ -78,8 +78,19 @@ export type PPRepasseDetail = {
     full_name: string
     cpf: string | null
     full_address: string | null
+    responsible_name?: string | null
+    responsible_cpf?: string | null
   } | null
 }
+
+type RpcBillingPayload = {
+  patient_id?: string | null
+  full_name?: string | null
+  cpf?: string | null
+  full_address?: string | null
+  responsible_name?: string | null
+  responsible_cpf?: string | null
+} | null
 
 export function formatPpClassLabel(ppClass: string | null | undefined): string {
   if (!ppClass) return '—'
@@ -144,8 +155,17 @@ export async function getPPRepasseDetail(id: string): Promise<PPRepasseDetail | 
   const patientName = patientRow?.full_name
   const patientId = cycleRaw?.patient_id ?? null
 
-  let fullAddress: string | null = null
-  if (patientId) {
+  let rpcBilling: RpcBillingPayload = null
+  const { data: billingData, error: billingError } = await supabase.rpc(
+    'get_pp_transfer_billing' as never,
+    { p_transfer_id: id } as never,
+  )
+  if (!billingError && billingData) {
+    rpcBilling = billingData as RpcBillingPayload
+  }
+
+  let fullAddress: string | null = rpcBilling?.full_address ?? null
+  if (!fullAddress && patientId) {
     const { data: addressRow } = await supabase
       .from('patient_addresses')
       .select('full_address, street, number, neighborhood, postal_code')
@@ -162,6 +182,9 @@ export async function getPPRepasseDetail(id: string): Promise<PPRepasseDetail | 
         null
     }
   }
+
+  const resolvedBillingName = rpcBilling?.full_name ?? patientRow?.full_name ?? null
+  const resolvedBillingCpf = rpcBilling?.cpf ?? patientRow?.cpf ?? null
 
   return {
     id: data.id,
@@ -181,15 +204,17 @@ export async function getPPRepasseDetail(id: string): Promise<PPRepasseDetail | 
           is_first_month_capture: cycleRaw.is_first_month_capture,
           started_at: cycleRaw.started_at,
           closed_at: cycleRaw.closed_at,
-          patient_name: patientName ?? null,
-          patient_id: patientId,
+          patient_name: resolvedBillingName ?? patientName ?? null,
+          patient_id: rpcBilling?.patient_id ?? patientId,
         }
       : null,
-    patient_billing: patientRow
+    patient_billing: resolvedBillingName
       ? {
-          full_name: patientRow.full_name,
-          cpf: patientRow.cpf,
+          full_name: resolvedBillingName,
+          cpf: resolvedBillingCpf,
           full_address: fullAddress,
+          responsible_name: rpcBilling?.responsible_name ?? null,
+          responsible_cpf: rpcBilling?.responsible_cpf ?? null,
         }
       : null,
   }
@@ -300,6 +325,8 @@ export type PPAssessmentRepasseDetail = PPAssessmentRepasseSummary & {
     full_name: string
     cpf: string | null
     full_address: string | null
+    responsible_name?: string | null
+    responsible_cpf?: string | null
   } | null
 }
 
@@ -366,15 +393,15 @@ export async function getPPAssessmentRepasseByAssessmentId(
 export async function getPPAssessmentRepasseDetail(
   id: string,
 ): Promise<PPAssessmentRepasseDetail | null> {
+  // Consulta plana sem join em `charges` (tabela sem policy SELECT para PP).
+  // Os dados de faturamento (Nome, CPF, endereço e responsável) vêm da RPC SECURITY DEFINER.
   const { data, error } = await supabase
     .from('assessment_pp_repasses')
     .select(
       `
       id, assessment_id, patient_id, amount_cents, base_session_price_cents,
       applied_percent, outcome, status, due_date, transferred_at, created_at,
-      invoice_storage_path, invoice_file_name, invoice_uploaded_at, invoice_rejection_notes,
-      patients ( full_name, cpf ),
-      charges ( patient_id, patients ( full_name, cpf ) )
+      invoice_storage_path, invoice_file_name, invoice_uploaded_at, invoice_rejection_notes
     `,
     )
     .eq('id', id)
@@ -383,54 +410,16 @@ export async function getPPAssessmentRepasseDetail(
   if (error) throw error
   if (!data) return null
 
-  const directPatientRaw = data.patients as
-    | { full_name: string; cpf: string | null }
-    | { full_name: string; cpf: string | null }[]
-    | null
-    | undefined
-  const directPatient = Array.isArray(directPatientRaw) ? directPatientRaw[0] : directPatientRaw
-
-  const chargeRaw = data.charges as
-    | {
-        patient_id: string | null
-        patients:
-          | { full_name: string; cpf: string | null }
-          | { full_name: string; cpf: string | null }[]
-          | null
-      }
-    | {
-        patient_id: string | null
-        patients:
-          | { full_name: string; cpf: string | null }
-          | { full_name: string; cpf: string | null }[]
-          | null
-      }[]
-    | null
-    | undefined
-  const charge = Array.isArray(chargeRaw) ? chargeRaw[0] : chargeRaw
-  const chargePatient = Array.isArray(charge?.patients) ? charge?.patients[0] : charge?.patients
-
-  const patientRow = directPatient ?? chargePatient ?? null
-  const patientId = data.patient_id ?? charge?.patient_id ?? null
-
-  let fullAddress: string | null = null
-  if (patientId) {
-    const { data: addressRow } = await supabase
-      .from('patient_addresses')
-      .select('full_address, street, number, neighborhood, postal_code')
-      .eq('patient_id', patientId)
-      .order('is_primary', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    if (addressRow) {
-      fullAddress =
-        addressRow.full_address ||
-        [addressRow.street, addressRow.number, addressRow.neighborhood, addressRow.postal_code]
-          .filter(Boolean)
-          .join(', ') ||
-        null
-    }
+  let billing: RpcBillingPayload = null
+  const { data: billingData, error: billingError } = await supabase.rpc(
+    'get_pp_assessment_repasse_billing' as never,
+    { p_repasse_id: id } as never,
+  )
+  if (!billingError && billingData) {
+    billing = billingData as RpcBillingPayload
   }
+
+  const patientId = data.patient_id ?? billing?.patient_id ?? null
 
   return {
     id: data.id,
@@ -453,12 +442,14 @@ export async function getPPAssessmentRepasseDetail(
         }
       : null,
     invoice_rejection_notes: data.invoice_rejection_notes,
-    patient_name: patientRow?.full_name ?? null,
-    patient_billing: patientRow
+    patient_name: billing?.full_name ?? null,
+    patient_billing: billing?.full_name
       ? {
-          full_name: patientRow.full_name,
-          cpf: patientRow.cpf,
-          full_address: fullAddress,
+          full_name: billing.full_name,
+          cpf: billing.cpf ?? null,
+          full_address: billing.full_address ?? null,
+          responsible_name: billing.responsible_name ?? null,
+          responsible_cpf: billing.responsible_cpf ?? null,
         }
       : null,
   }

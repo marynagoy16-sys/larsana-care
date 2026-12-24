@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -44,6 +44,13 @@ export function DocumentUploadModal({
   const documentType = useWatch({ control: form.control, name: 'document_type' })
   const isPpMode = mode === 'pp'
   const isPersonalDoc = documentType === 'RG'
+
+  useEffect(() => {
+    if (!open) return
+    form.reset({ document_type: 'EXAME', visible_to_pp: true })
+    setFile(null)
+    setFileInputKey((k) => k + 1)
+  }, [open, form])
 
   const allowedTypeEntries = Object.entries(patientDocumentTypeLabels).filter(
     ([key]) => !isPpMode || key !== 'RG',
@@ -138,7 +145,7 @@ export function DocumentUploadModal({
                   </div>
                   <FormControl>
                     <Switch
-                      checked={isPersonalDoc ? false : field.value}
+                      checked={isPersonalDoc ? false : Boolean(field.value)}
                       disabled={isPersonalDoc}
                       onCheckedChange={field.onChange}
                     />

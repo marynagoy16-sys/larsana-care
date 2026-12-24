@@ -25,6 +25,7 @@ import { ShellBottomNav } from '@/components/layout/ShellBottomNav'
 import { PageFooterProvider, usePageFooter } from '@/contexts/PageFooterContext'
 import { PageHeaderProvider } from '@/contexts/PageHeaderContext'
 import { ImmersiveLayoutProvider, useImmersiveLayout } from '@/contexts/ImmersiveLayoutContext'
+import { PatientSwitcherBar } from '@/components/paciente/PatientSwitcherBar'
 import { useBottomNavAutoHide } from '@/hooks/useBottomNavAutoHide'
 import type { UserRole } from '@/types/auth'
 import { setAppViewportLock } from '@/lib/mobileKeyboardViewport'
@@ -152,6 +153,7 @@ function AppShellContent({
             }
           >
             <Suspense fallback={<PageSkeleton />}>
+              {variant === 'paciente' && !lockScroll ? <PatientSwitcherBar /> : null}
               <Outlet />
             </Suspense>
           </main>

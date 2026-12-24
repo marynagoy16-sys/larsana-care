@@ -8,6 +8,7 @@ import { DetailPageSkeleton } from '@/components/crud/list-page/CrudListSkeleton
 import { CrudScrollPageLayout } from '@/components/crud/list-page/CrudScrollPageLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,7 @@ export function PPAssessmentRepasseDetailPage() {
   const { id } = useParams<{ id: string }>()
   const queryClient = useQueryClient()
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['pp', 'assessment-repasses', id, 'detail'],
     queryFn: () => getPPAssessmentRepasseDetail(id!),
     enabled: !!id,
@@ -47,6 +48,24 @@ export function PPAssessmentRepasseDetailPage() {
         {header}
         <CrudScrollPageLayout>
           <DetailPageSkeleton fields={6} />
+        </CrudScrollPageLayout>
+      </>
+    )
+  }
+
+  if (isError) {
+    return (
+      <>
+        {header}
+        <CrudScrollPageLayout>
+          <div className="rounded-xl border border-border bg-card p-6 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os detalhes deste repasse.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
         </CrudScrollPageLayout>
       </>
     )
@@ -128,7 +147,7 @@ export function PPAssessmentRepasseDetailPage() {
             </CascadeItem>
           )}
 
-          {data.status === 'aguardando_nf' ? (
+          {data.patient_billing && (data.status === 'aguardando_nf' || data.status === 'aguardando_validacao' || isNegative) ? (
             <CascadeItem>
               <PatientBillingCopyCard patient={data.patient_billing} />
             </CascadeItem>

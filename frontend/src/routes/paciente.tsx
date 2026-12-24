@@ -4,6 +4,7 @@ import { RequireAuth } from '@/routes/guards/RequireAuth'
 import { RequireRole } from '@/routes/guards/RequireRole'
 import { AppShell } from '@/components/layout/AppShell'
 import { PatientOnboardingGate } from '@/components/paciente/PatientOnboardingGate'
+import { ActivePatientProvider } from '@/contexts/ActivePatientContext'
 
 function pacienteAuth(element: React.ReactNode) {
   return (
@@ -56,7 +57,9 @@ export const pacienteRoutes: RouteObject[] = [
     path: '/paciente',
     element: pacienteAuth(
       <PatientOnboardingGate>
-        <AppShell variant="paciente" />
+        <ActivePatientProvider>
+          <AppShell variant="paciente" />
+        </ActivePatientProvider>
       </PatientOnboardingGate>,
     ),
     children: [

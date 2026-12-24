@@ -5,6 +5,7 @@ import { CrudScrollPageLayout } from '@/components/crud/list-page/CrudScrollPage
 import { PacienteEmptyState } from '@/components/paciente/PacienteSubpageShell'
 import { PatientActiveTreatmentCard } from '@/components/paciente/PatientActiveTreatmentCard'
 import { patientCycleStatusLabels } from '@/constants/labels'
+import { useActivePatient } from '@/contexts/ActivePatientContext'
 import { loadPatientTreatmentPage, patientTreatmentQueryKeys } from '@/services/patientTreatment'
 import { cn } from '@/lib/utils'
 
@@ -22,9 +23,10 @@ function cycleStatusBadgeClass(status: string) {
 }
 
 export function PacienteTratamentoPage() {
+  const { activePatientId } = useActivePatient()
   const { data, isLoading } = useQuery({
-    queryKey: patientTreatmentQueryKeys.list,
-    queryFn: loadPatientTreatmentPage,
+    queryKey: patientTreatmentQueryKeys.listForPatient(activePatientId),
+    queryFn: () => loadPatientTreatmentPage(activePatientId),
   })
 
   const activeCycle = data?.activeCycle ?? null

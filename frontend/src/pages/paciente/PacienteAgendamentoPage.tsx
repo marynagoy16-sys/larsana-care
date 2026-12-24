@@ -14,18 +14,20 @@ import {
   patientRespondSubOffer,
 } from '@/services/sessionReschedule'
 import { useCrudMutation } from '@/hooks/useCrudMutation'
+import { useActivePatient } from '@/contexts/ActivePatientContext'
 import { patientPortalQueryKeys } from '@/services/patientPortal'
 
 export function PacienteAgendamentoPage() {
   const queryClient = useQueryClient()
+  const { activePatientId } = useActivePatient()
   const { data: proposals = [], isLoading, refetch } = useQuery({
-    queryKey: ['paciente', 'scheduling_proposals'],
-    queryFn: () => listPendingSchedulingProposalsForPatient(),
+    queryKey: ['paciente', 'scheduling_proposals', activePatientId ?? 'all'],
+    queryFn: () => listPendingSchedulingProposalsForPatient({ patientId: activePatientId }),
   })
 
   const { data: subOffers = [], refetch: refetchSub } = useQuery({
-    queryKey: ['paciente', 'sub_offers'],
-    queryFn: listPendingSubOffersForPatient,
+    queryKey: ['paciente', 'sub_offers', activePatientId ?? 'all'],
+    queryFn: () => listPendingSubOffersForPatient(activePatientId),
   })
 
   const initialProposals = proposals.filter((p) => p.proposal_type !== 'remarcacao')
