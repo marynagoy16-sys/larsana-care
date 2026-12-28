@@ -332,7 +332,7 @@ export function ContinuidadeSections({
             ) : simulation ? (
               <>
                 <p>
-                  Considerar <strong>{simulation.rules.cycle2Percent}%</strong> do valor base (padrão do 2º ciclo):{' '}
+                  Repasse padrão do 2º ciclo (<strong>{simulation.rules.cycle2Percent}%</strong>):{' '}
                   <strong className="tabular-nums">
                     {formatCurrency(simulation.rules.cycle2RepassePerSessionCents)} por atendimento
                   </strong>

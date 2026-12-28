@@ -130,7 +130,7 @@ export function PPSimuladorPage() {
                             {cycle.patient_name} · Ciclo #{cycle.cycle_number}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            {cycle.completed_sessions}/{cycle.session_count} terapias · {cycle.applied_percent}% sobre {formatCurrency(cycle.gross_amount_cents)}
+                            {cycle.completed_sessions}/{cycle.session_count} terapias · repasse de {cycle.applied_percent}%
                             {cycle.advance_deduction_cents > 0
                               ? ` (já abatido adiantamento de ${formatCurrency(cycle.advance_deduction_cents)})`
                               : ''}

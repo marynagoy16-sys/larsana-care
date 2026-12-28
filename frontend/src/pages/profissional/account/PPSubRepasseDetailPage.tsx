@@ -96,7 +96,6 @@ export function PPSubRepasseDetailPage() {
                 value={`Terapia ${data.session_number}${data.care_cycles ? ` · Ciclo ${data.care_cycles.cycle_number}` : ''}`}
               />
               <DetailRow label="Comissão" value={`${data.pp_percentage}%`} />
-              <DetailRow label="Valor unitário" value={formatCurrency(data.session_unit_price_cents)} />
               <DetailRow label="Gerado em" value={formatDateTime(data.created_at)} />
               {data.transferred_at ? (
                 <DetailRow label="Transferido em" value={formatDateTime(data.transferred_at)} />

@@ -279,7 +279,6 @@ export type PPSubRepasseDetail = {
   session_id: string
   cycle_id: string
   session_number: number
-  session_unit_price_cents: number
   amount_cents: number
   pp_percentage: number
   status: TransferStatus
@@ -308,7 +307,6 @@ export type PPAssessmentRepasseSummary = {
   assessment_id: string | null
   patient_id: string | null
   amount_cents: number
-  base_session_price_cents: number | null
   applied_percent: number | null
   outcome: 'positive' | 'negative' | null
   status: TransferStatus
@@ -335,7 +333,7 @@ export async function getPPSubRepasseDetail(id: string): Promise<PPSubRepasseDet
     .from('sub_pp_repasses')
     .select(
       `
-      id, session_id, cycle_id, session_number, session_unit_price_cents,
+      id, session_id, cycle_id, session_number,
       amount_cents, pp_percentage, status, transferred_at, created_at,
       patients ( full_name ),
       care_cycles ( cycle_number, patients ( full_name ) )
@@ -355,7 +353,7 @@ export async function getPPAssessmentRepasseByAssessmentId(
     .from('assessment_pp_repasses')
     .select(
       `
-      id, assessment_id, patient_id, amount_cents, base_session_price_cents,
+      id, assessment_id, patient_id, amount_cents,
       applied_percent, outcome, status, due_date, transferred_at, created_at,
       invoice_storage_path, invoice_file_name, invoice_uploaded_at, invoice_rejection_notes
     `,
@@ -371,7 +369,6 @@ export async function getPPAssessmentRepasseByAssessmentId(
     assessment_id: data.assessment_id,
     patient_id: data.patient_id,
     amount_cents: data.amount_cents,
-    base_session_price_cents: data.base_session_price_cents,
     applied_percent: data.applied_percent != null ? Number(data.applied_percent) : null,
     outcome: (data.outcome as 'positive' | 'negative' | null) ?? null,
     status: data.status as TransferStatus,
@@ -399,7 +396,7 @@ export async function getPPAssessmentRepasseDetail(
     .from('assessment_pp_repasses')
     .select(
       `
-      id, assessment_id, patient_id, amount_cents, base_session_price_cents,
+      id, assessment_id, patient_id, amount_cents,
       applied_percent, outcome, status, due_date, transferred_at, created_at,
       invoice_storage_path, invoice_file_name, invoice_uploaded_at, invoice_rejection_notes
     `,
@@ -426,7 +423,6 @@ export async function getPPAssessmentRepasseDetail(
     assessment_id: data.assessment_id,
     patient_id: patientId,
     amount_cents: data.amount_cents,
-    base_session_price_cents: data.base_session_price_cents,
     applied_percent: data.applied_percent != null ? Number(data.applied_percent) : null,
     outcome: (data.outcome as 'positive' | 'negative' | null) ?? null,
     status: data.status as TransferStatus,

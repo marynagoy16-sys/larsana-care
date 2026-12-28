@@ -12,11 +12,17 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ArrowLeft, CheckCircle, Circle, CircleDot, Clock, XCircle } from 'lucide-react-native'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatCurrency, formatDate } from '@/lib/formatters'
+import { findSessionPriceCents, resolveCyclePercents } from '@/lib/demandSimulation'
 import {
   getAssessmentDetail,
-  estimateAssessmentProposalTotalCents,
   type AssessmentDetail,
 } from '@/services/assessments'
+import { getActivePricingVersion, getPricingBundle } from '@/services/pricing'
+import {
+  getCurrentProfessionalId,
+  getProfessionalPointsProfile,
+  type PpPatente,
+} from '@/services/ppPoints'
 
 const patientLevelLabels: Record<string, string> = {
   N1: 'Nível 1',
@@ -227,12 +233,12 @@ function StepDescription({
   stepKey,
   data,
   outcome,
-  totalAmountCents,
+  repasseTotalCents,
 }: {
   stepKey: string
   data: AssessmentDetail
   outcome: TrackingOutcome
-  totalAmountCents: number | null
+  repasseTotalCents: number | null
 }) {
   if (stepKey === 'avaliacao_feita') {
     return <Text className="text-xs text-muted-foreground">{formatDate(data.created_at)} · 1º atendimento registrado</Text>
@@ -242,8 +248,8 @@ function StepDescription({
     const level = data.proposed_patient_level
     const cycle = proposedSessionCountLabels[count] ?? `${count} sessões`
     const levelLabel = patientLevelLabels[level] ?? level
-    const total = totalAmountCents != null ? formatCurrency(totalAmountCents) : '—'
-    return <Text className="text-xs text-muted-foreground">{cycle} · {levelLabel} · {total}</Text>
+    const repasseLabel = repasseTotalCents != null ? `${formatCurrency(repasseTotalCents)} repasse/ciclo` : '—'
+    return <Text className="text-xs text-muted-foreground">{cycle} · {levelLabel} · {repasseLabel}</Text>
   }
   if (stepKey === 'em_analise') {
     if (outcome === 'accepted' || outcome === 'declined') {
@@ -295,11 +301,11 @@ function StepDescription({
 function TrackingTimeline({
   data,
   outcome,
-  totalAmountCents,
+  repasseTotalCents,
 }: {
   data: AssessmentDetail
   outcome: TrackingOutcome
-  totalAmountCents: number | null
+  repasseTotalCents: number | null
 }) {
   const states = resolveStepStates(data, outcome)
 
@@ -348,7 +354,7 @@ function TrackingTimeline({
                     stepKey={step.key}
                     data={data}
                     outcome={outcome}
-                    totalAmountCents={totalAmountCents}
+                    repasseTotalCents={repasseTotalCents}
                   />
                 )}
               </View>
@@ -400,15 +406,53 @@ export default function AvaliacaoDetailScreen() {
     enabled: !!id,
   })
 
-  const { data: totalAmountCents } = useQuery({
-    queryKey: ['pp', 'assessment', id, 'total', assessment?.patient_id, assessment?.proposed_patient_level, assessment?.proposed_session_count],
-    queryFn: () =>
-      estimateAssessmentProposalTotalCents({
-        patientId: assessment!.patient_id,
-        patientLevel: assessment!.proposed_patient_level,
-        sessionCount: assessment!.proposed_session_count,
-      }),
-    enabled: !!assessment?.patient_id && !!assessment?.proposed_patient_level,
+  const { data: professionalId } = useQuery({
+    queryKey: ['pp', 'professionalId'],
+    queryFn: getCurrentProfessionalId,
+  })
+
+  const { data: pointsProfile } = useQuery({
+    queryKey: ['pp', 'points_profile', professionalId],
+    queryFn: () => getProfessionalPointsProfile(professionalId!),
+    enabled: !!professionalId,
+  })
+
+  const { data: repasseEstimate } = useQuery({
+    queryKey: [
+      'pp',
+      'assessment',
+      id,
+      'repasse',
+      assessment?.patients?.region_id,
+      assessment?.proposed_patient_level,
+      assessment?.proposed_session_count,
+      pointsProfile?.patente,
+    ],
+    queryFn: async () => {
+      const version = await getActivePricingVersion()
+      if (!version) return null
+      const bundle = await getPricingBundle(version.id)
+      const sessionPriceCents = findSessionPriceCents(
+        bundle.entries,
+        assessment!.patients?.region_id ?? null,
+        assessment!.proposed_patient_level,
+      )
+      if (sessionPriceCents == null) return null
+      const { cycle2Percent } = resolveCyclePercents({
+        commissions: bundle.commissions,
+        retention: bundle.retention,
+        patente: (pointsProfile?.patente ?? 'ALUMINIO') as PpPatente,
+      })
+      const repassePerSessionCents = Math.round((sessionPriceCents * cycle2Percent) / 100)
+      return {
+        repassePerSessionCents,
+        repasseTotalCents: repassePerSessionCents * assessment!.proposed_session_count,
+      }
+    },
+    enabled:
+      !!assessment?.proposed_patient_level
+      && !!assessment?.proposed_session_count
+      && !!assessment?.patients?.region_id,
   })
 
   if (isLoading) {
@@ -438,9 +482,8 @@ export default function AvaliacaoDetailScreen() {
   }
 
   const levelChanged = assessment.proposed_patient_level !== assessment.suggested_patient_level
-  const unitPriceCents = totalAmountCents != null && assessment.proposed_session_count > 0
-    ? Math.round(totalAmountCents / assessment.proposed_session_count)
-    : null
+  const repassePerSessionCents = repasseEstimate?.repassePerSessionCents ?? null
+  const repasseTotalCents = repasseEstimate?.repasseTotalCents ?? null
 
   const levelLabel = patientLevelLabels[assessment.proposed_patient_level] ?? assessment.proposed_patient_level
   const cycleLabel = proposedSessionCountLabels[assessment.proposed_session_count] ?? `${assessment.proposed_session_count} sessões`
@@ -489,7 +532,7 @@ export default function AvaliacaoDetailScreen() {
           <TrackingTimeline
             data={assessment}
             outcome={trackingOutcome}
-            totalAmountCents={totalAmountCents ?? null}
+            repasseTotalCents={repasseTotalCents}
           />
         </CardSection>
 
@@ -505,8 +548,22 @@ export default function AvaliacaoDetailScreen() {
         <CardSection title="Plano terapêutico" subtitle={`CREFITO ${assessment.crefito_number}`}>
           <View className="gap-0">
             <PlanRow label="Região" value={regionLabel} />
-            <PlanRow label="Nível" value={unitPriceCents != null ? `${levelLabel} · ${formatCurrency(unitPriceCents)}/sessão` : levelLabel} />
-            <PlanRow label="Ciclo proposto" value={totalAmountCents != null ? `${cycleLabel} · ${formatCurrency(totalAmountCents)}` : cycleLabel} />
+            <PlanRow
+              label="Nível"
+              value={
+                repassePerSessionCents != null
+                  ? `${levelLabel} · ${formatCurrency(repassePerSessionCents)}/terapia (repasse)`
+                  : levelLabel
+              }
+            />
+            <PlanRow
+              label="Ciclo proposto"
+              value={
+                repasseTotalCents != null
+                  ? `${cycleLabel} · ${formatCurrency(repasseTotalCents)} repasse estimado`
+                  : cycleLabel
+              }
+            />
             <PlanRow label="Frequência" value={freqDetail} />
             <PlanRow label="Profissional" value={evaluatorLabel} />
             {levelChanged && assessment.patient_level_change_reason && (

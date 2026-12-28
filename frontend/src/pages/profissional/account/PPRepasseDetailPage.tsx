@@ -39,7 +39,7 @@ function buildDetailRows(detail: NonNullable<Awaited<ReturnType<typeof getPPRepa
   ]
 
   if (perSessionCents != null) {
-    rows.push({ label: 'Valor por terapia', value: formatCurrency(perSessionCents) })
+    rows.push({ label: 'Repasse por terapia', value: formatCurrency(perSessionCents) })
   }
 
   rows.push(

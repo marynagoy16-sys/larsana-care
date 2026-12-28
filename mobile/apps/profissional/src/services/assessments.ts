@@ -23,6 +23,7 @@ export type AssessmentDetail = {
   patients?: {
     full_name: string
     care_status?: string | null
+    region_id?: string | null
     regions?: { code: string; name: string } | null
     cities?: { name: string } | null
     patient_responsibles?: Array<{ full_name: string; is_primary: boolean }> | null
@@ -45,6 +46,7 @@ export async function getAssessmentDetail(id: string): Promise<AssessmentDetail 
       patients (
         full_name,
         care_status,
+        region_id,
         regions ( code, name ),
         cities ( name ),
         patient_responsibles ( full_name, is_primary )

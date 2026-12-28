@@ -169,12 +169,6 @@ export function PPAssessmentRepasseDetailPage() {
                     : 'Adiantamento de avaliação'
                 }
               />
-              {data.base_session_price_cents != null ? (
-                <DetailRow
-                  label="Valor base da sessão"
-                  value={formatCurrency(data.base_session_price_cents)}
-                />
-              ) : null}
               {data.applied_percent != null ? (
                 <DetailRow label="Percentual aplicado" value={`${data.applied_percent}%`} />
               ) : null}

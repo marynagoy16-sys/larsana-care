@@ -18,7 +18,6 @@ export type PPActiveCycleEstimate = {
   session_count: number
   completed_sessions: number
   is_first_cycle: boolean
-  gross_amount_cents: number
   applied_percent: number
   estimated_repasse_cents: number
   advance_deduction_cents: number
@@ -134,7 +133,6 @@ export async function getPPEarningsEstimate(): Promise<PPEarningsEstimateData | 
       session_count: row.session_count,
       completed_sessions: completedSessions,
       is_first_cycle: isFirstCycle,
-      gross_amount_cents: grossCents,
       applied_percent: appliedPercent,
       estimated_repasse_cents: estimatedRepasseCents,
       advance_deduction_cents: advanceDeductionCents,

@@ -286,7 +286,7 @@ export default function DemandDetailScreen() {
           {simulation ? (
             <View className="gap-2">
               <Text className="text-sm text-foreground">
-                Considerar <Text className="font-bold">{simulation.rules.cycle2Percent}%</Text> do valor base (padrão do 2º ciclo):{' '}
+                Repasse padrão do 2º ciclo (<Text className="font-bold">{simulation.rules.cycle2Percent}%</Text>):{' '}
                 <Text className="font-bold">{formatCurrency(simulation.rules.cycle2RepassePerSessionCents)} por atendimento</Text>
               </Text>
               <Text className="text-xs text-muted-foreground">Sem desconto de avaliação.</Text>
