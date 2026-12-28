@@ -5,8 +5,9 @@ import { isValidCpf } from '@/lib/validators'
 export const requiredString = (label: string, max = 255) =>
   z
     .string()
+    .trim()
     .min(1, `${label} é obrigatório`)
-    .max(max)
+    .max(max, `${label} deve ter no máximo ${max} caracteres`)
     .transform(trimText)
 
 export const cpfSchema = z

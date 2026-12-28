@@ -56,12 +56,12 @@ export const weeklyPlanFormSchema = z.object({
 
 export const exerciseStepSchema = z.object({
   title: requiredString('Título do passo'),
-  instruction: requiredString('Instrução'),
+  instruction: requiredString('Instrução', 2_000),
   durationSeconds: z.coerce.number().int().min(5),
 })
 
 export const quizQuestionSchema = z.object({
-  question: requiredString('Pergunta'),
+  question: requiredString('Pergunta', 1_000),
   options: z.array(z.string().min(1)).min(2),
   correctIndex: z.coerce.number().int().min(0),
 })

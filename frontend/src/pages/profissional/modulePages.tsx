@@ -38,7 +38,7 @@ export function PPEvolucaoNovaPage() {
   const [open] = useState(true)
   const schema = z.object({
     patient_id: z.string().uuid('Selecione um paciente'),
-    content_richtext: requiredString('Evolução'),
+    content_richtext: requiredString('Evolução', 20_000),
     crefto_number: z.string().trim().min(3, 'CREFITO não cadastrado no perfil'),
   })
   const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { patient_id: '', content_richtext: '', crefto_number: '' } })
@@ -61,12 +61,7 @@ export function PPEvolucaoNovaPage() {
 
   useEffect(() => {
     if (sessionContext) {
-      form.reset({
-        patient_id: sessionContext.patientId,
-        content_richtext: '',
-        crefto_number: defaultCrefito ?? '',
-      })
-      return
+      form.setValue('patient_id', sessionContext.patientId)
     }
     if (defaultCrefito && !form.getValues('crefto_number')) {
       form.setValue('crefto_number', defaultCrefito)

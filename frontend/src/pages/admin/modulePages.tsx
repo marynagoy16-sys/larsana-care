@@ -1244,7 +1244,7 @@ export function UsersConfigPage() {
 
 export function SupportPage() {
   const [open, setOpen] = useState(false)
-  const schema = z.object({ subject: requiredString('Assunto'), description: requiredString('Descrição') })
+  const schema = z.object({ subject: requiredString('Assunto'), description: requiredString('Descrição', 5_000) })
   const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { subject: '', description: '' } })
   const create = useCrudMutation({
     mutationFn: async (v: z.infer<typeof schema>) => {
