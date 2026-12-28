@@ -50,8 +50,13 @@ export default function PropostaScreen() {
       }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: patientPortalQueryKeys.home })
-      if (result.family_response === 'SIM' && result.charge_id) {
-        router.replace(`/(app)/pagamentos/${result.charge_id}`)
+      if (result.family_response === 'SIM') {
+        if (result.charge_id) {
+          router.replace(`/(app)/pagamentos/${result.charge_id}`)
+          return
+        }
+        Alert.alert('Proposta aceita', 'Seu ciclo de tratamento foi iniciado.')
+        router.replace('/(app)/(tabs)/inicio')
         return
       }
       Alert.alert('Proposta recusada', 'Obrigado pelo retorno.')
@@ -163,7 +168,7 @@ export default function PropostaScreen() {
           </ScrollView>
           <View className="border-t border-border bg-card px-4 py-4 gap-2">
             <Button onPress={handleAccept} loading={acceptMutation.isPending} disabled={!canAccept}>
-              Aceitar e pagar
+              {previewQuery.data.payment_timing === 'pos_ciclo' ? 'Aceitar proposta' : 'Aceitar e pagar'}
             </Button>
             <Button
               variant="outline"
