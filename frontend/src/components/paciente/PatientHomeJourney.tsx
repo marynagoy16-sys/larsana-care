@@ -67,16 +67,29 @@ export function buildJourneySteps(context: PatientHomeContext): JourneyStep[] {
     },
   ]
 
+  const isPosCicloUnpaid =
+    activeCycle?.payment_timing === 'pos_ciclo' && activeCycle.payment_status !== 'pago'
+
   if (respondedSim || pendingCharge) {
     steps.push({
       key: 'pagamento',
       label: 'Pagamento do ciclo',
       description: pendingCharge
         ? 'Pague para liberar as sessões'
-        : activeCycle
-          ? 'Pagamento confirmado'
-          : 'Aguardando cobrança',
-      state: pendingCharge ? 'current' : activeCycle ? 'done' : respondedSim ? 'waiting' : 'locked',
+        : isPosCicloUnpaid
+          ? 'Pagamento ao final do ciclo (ou antecipe com 5% de desconto)'
+          : activeCycle
+            ? 'Pagamento confirmado'
+            : 'Aguardando cobrança',
+      state: pendingCharge
+        ? 'current'
+        : isPosCicloUnpaid
+          ? 'waiting'
+          : activeCycle
+            ? 'done'
+            : respondedSim
+              ? 'waiting'
+              : 'locked',
     })
   }
 

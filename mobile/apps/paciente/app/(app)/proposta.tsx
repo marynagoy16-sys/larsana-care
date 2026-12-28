@@ -22,6 +22,7 @@ export default function PropostaScreen() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [chosenFrequency, setChosenFrequency] = useState<number | null>(null)
+  const [chosenPaymentTiming, setChosenPaymentTiming] = useState<'antecipado' | 'pos_ciclo'>('antecipado')
   const [acceptAnexoI, setAcceptAnexoI] = useState(false)
   const [acceptAnexoII, setAcceptAnexoII] = useState(false)
 
@@ -45,6 +46,7 @@ export default function PropostaScreen() {
         assessmentId: pendingAssessment!.id,
         response,
         chosenWeeklyFrequency: response === 'SIM' ? selectedFrequency : undefined,
+        paymentTiming: response === 'SIM' ? chosenPaymentTiming : undefined,
         acceptAnexoI: response === 'SIM' ? acceptAnexoI : undefined,
         acceptAnexoII: response === 'SIM' ? acceptAnexoII : undefined,
       }),
@@ -66,6 +68,20 @@ export default function PropostaScreen() {
   })
 
   const loading = homeQuery.isLoading || (pendingAssessment && previewQuery.isLoading)
+
+  const discountPct = Number(previewQuery.data?.early_cycle_discount_pct ?? 5)
+  const earlyDiscountCents =
+    selectedOption && !previewQuery.data?.is_valor_social && discountPct > 0
+      ? (selectedOption.early_discount_cents ?? Math.round((selectedOption.total_amount_cents * discountPct) / 100))
+      : 0
+  const earlyTotalCents = selectedOption
+    ? (selectedOption.early_total_amount_cents ?? Math.max(0, selectedOption.total_amount_cents - earlyDiscountCents))
+    : 0
+  const displayAmountCents = selectedOption
+    ? chosenPaymentTiming === 'antecipado'
+      ? earlyTotalCents
+      : selectedOption.total_amount_cents
+    : 0
 
   const canAccept = acceptAnexoI && acceptAnexoII && Boolean(selectedOption)
 
@@ -122,13 +138,23 @@ export default function PropostaScreen() {
                 <View className="rounded-lg bg-muted/40 px-4 py-3">
                   <Text className="text-xs text-muted-foreground">Valor do ciclo escolhido</Text>
                   <Text className="text-xl font-bold text-primary">
-                    {formatCurrency(selectedOption.total_amount_cents)}
+                    {formatCurrency(displayAmountCents)}
                   </Text>
                   {selectedOption.assessment_credit_cents > 0 ? (
                     <Text className="text-xs text-primary mt-0.5">
                       Inclui desconto de {formatCurrency(selectedOption.assessment_credit_cents)} da avaliação paga
                     </Text>
                   ) : null}
+                  {chosenPaymentTiming === 'antecipado' && earlyDiscountCents > 0 ? (
+                    <Text className="text-xs text-emerald-700 mt-0.5">
+                      Inclui {discountPct}% de desconto ({formatCurrency(earlyDiscountCents)}) por pagar no início
+                    </Text>
+                  ) : null}
+                  <Text className="text-xs text-muted-foreground mt-0.5">
+                    {chosenPaymentTiming === 'pos_ciclo'
+                      ? 'Pagamento ao final do ciclo via PIX ou boleto'
+                      : 'Pagamento no início do ciclo via PIX ou boleto'}
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -140,6 +166,36 @@ export default function PropostaScreen() {
                   options={options}
                   onChange={setChosenFrequency}
                 />
+              </View>
+            ) : null}
+            {selectedOption ? (
+              <View className="rounded-xl border border-border bg-card p-5 gap-3">
+                <Text className="font-semibold text-sm">Quando prefere pagar?</Text>
+                <Pressable
+                  className={`rounded-xl border p-3.5 gap-1 ${chosenPaymentTiming === 'antecipado' ? 'border-primary bg-primary/5' : 'border-border'}`}
+                  onPress={() => setChosenPaymentTiming('antecipado')}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Text className="font-semibold text-sm">No início do ciclo</Text>
+                    {earlyDiscountCents > 0 ? (
+                      <Text className="text-xs font-semibold text-emerald-700">{discountPct}% OFF</Text>
+                    ) : null}
+                  </View>
+                  <Text className="text-base font-bold text-foreground">{formatCurrency(earlyTotalCents)}</Text>
+                  <Text className="text-xs text-muted-foreground">
+                    Pague agora via PIX ou boleto{earlyDiscountCents > 0 ? ` e economize ${formatCurrency(earlyDiscountCents)}` : ''}.
+                  </Text>
+                </Pressable>
+                <Pressable
+                  className={`rounded-xl border p-3.5 gap-1 ${chosenPaymentTiming === 'pos_ciclo' ? 'border-primary bg-primary/5' : 'border-border'}`}
+                  onPress={() => setChosenPaymentTiming('pos_ciclo')}
+                >
+                  <Text className="font-semibold text-sm">No final do ciclo</Text>
+                  <Text className="text-base font-bold text-foreground">{formatCurrency(selectedOption.total_amount_cents)}</Text>
+                  <Text className="text-xs text-muted-foreground">
+                    Inicie o tratamento agora e pague em até 7 dias após concluir as sessões.
+                  </Text>
+                </Pressable>
               </View>
             ) : null}
             {selectedOption ? (
@@ -168,7 +224,7 @@ export default function PropostaScreen() {
           </ScrollView>
           <View className="border-t border-border bg-card px-4 py-4 gap-2">
             <Button onPress={handleAccept} loading={acceptMutation.isPending} disabled={!canAccept}>
-              {previewQuery.data.payment_timing === 'pos_ciclo' ? 'Aceitar proposta' : 'Aceitar e pagar'}
+              {chosenPaymentTiming === 'pos_ciclo' ? 'Aceitar proposta' : 'Aceitar e pagar'}
             </Button>
             <Button
               variant="outline"

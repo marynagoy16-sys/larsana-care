@@ -6,6 +6,8 @@ export type ProposalOption = {
   total_amount_cents: number
   gross_amount_cents: number
   assessment_credit_cents: number
+  early_discount_cents?: number
+  early_total_amount_cents?: number
   is_recommended: boolean
 }
 
@@ -21,6 +23,7 @@ export type PatientProposalPreview = {
   response_deadline_at: string | null
   status: string
   payment_timing?: 'antecipado' | 'pos_ciclo'
+  is_valor_social?: boolean
   options: ProposalOption[]
   early_cycle_discount_pct: number
   /** @deprecated use options */
@@ -50,6 +53,7 @@ export async function acceptAssessmentProposal(input: {
   assessmentId: string
   response: 'SIM' | 'NAO'
   chosenWeeklyFrequency?: number
+  paymentTiming?: 'antecipado' | 'pos_ciclo'
   acceptAnexoI?: boolean
   acceptAnexoII?: boolean
 }): Promise<AcceptProposalResult> {
@@ -57,7 +61,7 @@ export async function acceptAssessmentProposal(input: {
     p_assessment_id: input.assessmentId,
     p_response: input.response,
     p_chosen_weekly_frequency: input.chosenWeeklyFrequency ?? null,
-    p_payment_timing: 'antecipado',
+    p_payment_timing: input.paymentTiming ?? 'antecipado',
     p_accept_anexo_i: input.acceptAnexoI ?? false,
     p_accept_anexo_ii: input.acceptAnexoII ?? false,
   })

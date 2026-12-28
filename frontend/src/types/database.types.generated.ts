@@ -1011,6 +1011,7 @@ export type Database = {
           patient_id: string
           patient_level: Database["public"]["Enums"]["patient_level"]
           payment_status: Database["public"]["Enums"]["payment_status"]
+          payment_timing: Database["public"]["Enums"]["cycle_payment_timing"]
           pp_percentage: number | null
           pricing_version_id: string
           region_id: string | null
@@ -1034,6 +1035,7 @@ export type Database = {
           patient_id: string
           patient_level: Database["public"]["Enums"]["patient_level"]
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           pp_percentage?: number | null
           pricing_version_id: string
           region_id?: string | null
@@ -1057,6 +1059,7 @@ export type Database = {
           patient_id?: string
           patient_level?: Database["public"]["Enums"]["patient_level"]
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           pp_percentage?: number | null
           pricing_version_id?: string
           region_id?: string | null

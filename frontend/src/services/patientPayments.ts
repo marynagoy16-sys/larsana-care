@@ -21,6 +21,23 @@ export type SyncPatientChargeResult = {
   error?: string
 }
 
+export type PayActiveCycleEarlyResult = {
+  charge_id: string
+  cycle_id: string
+  amount_cents: number
+  assessment_credit_cents: number
+  early_discount_cents: number
+  already_existed: boolean
+}
+
+export async function payActiveCycleEarly(cycleId: string): Promise<PayActiveCycleEarlyResult> {
+  const { data, error } = await supabase.rpc('patient_pay_active_cycle_early' as never, {
+    p_cycle_id: cycleId,
+  } as never)
+  if (error) throw error
+  return data as PayActiveCycleEarlyResult
+}
+
 export async function updateChargePaymentMethod(
   chargeId: string,
   paymentMethod: 'PIX' | 'BOLETO',

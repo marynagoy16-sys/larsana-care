@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { uploadRescheduleCertificate } from '@/services/sessionReschedule'
-import { Link, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { CreditCard } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CreditCard, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CycleSessionsProgress } from '@/components/cycles/CycleSessionsProgress'
 import { PatientRescheduleSessionDialog } from '@/components/paciente/PatientRescheduleSessionDialog'
@@ -11,6 +12,7 @@ import { PacienteEmptyState, PacienteSubpageShell } from '@/components/paciente/
 import { sessionStatusLabels } from '@/constants/labels'
 import { cycleTherapyProgress, sessionDisplayLabel } from '@/lib/cycleProgress'
 import { formatDateTime } from '@/lib/formatters'
+import { payActiveCycleEarly } from '@/services/patientPayments'
 import { loadPatientCycleDetail, patientTreatmentQueryKeys } from '@/services/patientTreatment'
 import { CycleLegalAcceptancePanel } from '@/components/legal/CycleLegalAcceptancePanel'
 import { cn } from '@/lib/utils'
@@ -30,6 +32,8 @@ function sessionStatusBadgeClass(status: string) {
 
 export function PacienteCicloDetailPage() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [rescheduleSessionId, setRescheduleSessionId] = useState<string | null>(null)
   const [rescheduleScheduledAt, setRescheduleScheduledAt] = useState<string | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -45,16 +49,34 @@ export function PacienteCicloDetailPage() {
     enabled: !!id,
   })
 
-  const needsPayment = cycle
-    ? cycle.status === 'aguardando_pagamento'
-      || cycle.payment_status === 'pendente'
-      || cycle.payment_status === 'vencido'
+  const payEarlyMutation = useMutation({
+    mutationFn: (cycleId: string) => payActiveCycleEarly(cycleId),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ['paciente', 'charges-list'] })
+      void queryClient.invalidateQueries({ queryKey: patientTreatmentQueryKeys.detail(id) })
+      navigate(`/paciente/pagamentos/${res.charge_id}`)
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Não foi possível gerar o pagamento antecipado.')
+    },
+  })
+
+  const needsImmediatePayment = cycle
+    ? cycle.status === 'aguardando_pagamento' || Boolean(cycle.pendingChargeId)
+    : false
+  const canPayEarly = cycle
+    ? cycle.payment_timing === 'pos_ciclo'
+      && cycle.payment_status !== 'pago'
+      && !cycle.pendingChargeId
+      && (cycle.status === 'ativo' || cycle.status === 'em_pausa')
     : false
   const payHref = cycle?.pendingChargeId
     ? `/paciente/pagamentos/${cycle.pendingChargeId}`
     : '/paciente/pagamentos'
 
-  const canReschedule = cycle?.payment_status === 'pago' && cycle.status === 'ativo'
+  const canReschedule =
+    cycle?.status === 'ativo' &&
+    (cycle.payment_status === 'pago' || cycle.payment_timing === 'pos_ciclo')
   const progress = cycle
     ? cycleTherapyProgress(cycle.cycle_number, cycle.session_count, cycle.completedSessions)
     : { done: 0, total: 0 }
@@ -72,14 +94,14 @@ export function PacienteCicloDetailPage() {
           <PacienteEmptyState message="Ciclo não encontrado." />
         ) : (
           <>
-            {needsPayment && (
+            {needsImmediatePayment && (
               <CycleLegalAcceptancePanel
                 cycleId={cycle.id}
                 onAccepted={() => void refetch()}
               />
             )}
 
-            {needsPayment && (
+            {needsImmediatePayment && (
               <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 dark:border-amber-900/40 dark:bg-amber-950/25 p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/40">
@@ -89,11 +111,40 @@ export function PacienteCicloDetailPage() {
                     <div>
                       <p className="font-semibold text-foreground">Pagamento pendente</p>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Pague este ciclo para liberar as terapias domiciliares.
+                        {cycle.status === 'aguardando_pagamento'
+                          ? 'Pague este ciclo para liberar as terapias domiciliares.'
+                          : 'Há uma cobrança em aberto para este ciclo.'}
                       </p>
                     </div>
                     <Button asChild size="sm">
-                      <Link to={payHref}>Pagar</Link>
+                      <Link to={payHref}>Pagar agora</Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {canPayEarly && (
+              <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                    <Sparkles size={18} className="text-primary" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div>
+                      <p className="font-semibold text-foreground">Pagamento ao final do ciclo</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        A cobrança será gerada automaticamente após a última sessão (vencimento em 7 dias). Se preferir,
+                        você pode antecipar agora via PIX ou boleto com <strong>5% de desconto</strong>.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={payEarlyMutation.isPending}
+                      onClick={() => payEarlyMutation.mutate(cycle.id)}
+                    >
+                      {payEarlyMutation.isPending ? 'Gerando cobrança…' : 'Pagar agora com 5% de desconto'}
                     </Button>
                   </div>
                 </div>

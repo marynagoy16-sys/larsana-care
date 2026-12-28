@@ -10,6 +10,10 @@ import { useSuppressBottomNav } from '@/contexts/PageFooterContext'
 import { useActivePatient } from '@/contexts/ActivePatientContext'
 import { PatientAssessmentCard } from '@/components/paciente/PatientAssessmentCard'
 import { PatientProposalSummary } from '@/components/paciente/PatientProposalSummary'
+import {
+  PatientPaymentTimingPicker,
+  type PaymentTimingChoice,
+} from '@/components/paciente/PatientPaymentTimingPicker'
 import { CycleLegalAcceptanceFields } from '@/components/legal/CycleLegalAcceptanceFields'
 import {
   buildFrequencyDisclaimer,
@@ -43,6 +47,7 @@ export function PacientePropostaPage() {
   const queryClient = useQueryClient()
   const { activePatientId } = useActivePatient()
   const [chosenFrequency, setChosenFrequency] = useState<number | null>(null)
+  const [chosenPaymentTiming, setChosenPaymentTiming] = useState<PaymentTimingChoice>('antecipado')
   const [acceptAnexoI, setAcceptAnexoI] = useState(false)
   const [acceptAnexoII, setAcceptAnexoII] = useState(false)
   const [disclaimerOpen, setDisclaimerOpen] = useState(false)
@@ -92,6 +97,7 @@ export function PacientePropostaPage() {
         assessmentId: pendingAssessment!.id,
         response,
         chosenWeeklyFrequency: response === 'SIM' ? selectedFrequency : undefined,
+        paymentTiming: response === 'SIM' ? chosenPaymentTiming : undefined,
         acceptAnexoI: response === 'SIM' ? acceptAnexoI : undefined,
         acceptAnexoII: response === 'SIM' ? acceptAnexoII : undefined,
       }),
@@ -184,7 +190,7 @@ export function PacientePropostaPage() {
   }
 
   const preview = previewQuery.data
-  const isPosCiclo = preview.payment_timing === 'pos_ciclo'
+  const isPosCiclo = chosenPaymentTiming === 'pos_ciclo'
   const canAccept = acceptAnexoI && acceptAnexoII && Boolean(selectedOption)
 
   return (
@@ -194,7 +200,11 @@ export function PacientePropostaPage() {
       <CrudScrollPageLayout>
         <CascadeReveal className="space-y-5 pb-36">
           <CascadeItem>
-            <PatientProposalSummary preview={preview} selectedOption={selectedOption} />
+            <PatientProposalSummary
+              preview={preview}
+              selectedOption={selectedOption}
+              selectedPaymentTiming={chosenPaymentTiming}
+            />
           </CascadeItem>
 
           {matchingFullAssessment ? (
@@ -211,6 +221,18 @@ export function PacientePropostaPage() {
               onChange={setChosenFrequency}
             />
           </CascadeItem>
+
+          {selectedOption ? (
+            <CascadeItem>
+              <PatientPaymentTimingPicker
+                value={chosenPaymentTiming}
+                option={selectedOption}
+                discountPct={Number(preview.early_cycle_discount_pct ?? 5)}
+                isValorSocial={Boolean(preview.is_valor_social)}
+                onChange={setChosenPaymentTiming}
+              />
+            </CascadeItem>
+          ) : null}
 
           {selectedOption ? (
             <CascadeItem>

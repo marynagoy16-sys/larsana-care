@@ -1,14 +1,39 @@
 import { patientLevelLabels, proposedSessionCountLabels, weeklyFrequencyLabels } from '@/constants/labels'
 import { formatAssessmentProposalSummary, formatFamilyDeadline } from '@/lib/assessmentListDisplay'
 import { formatCurrency } from '@/lib/formatters'
+import {
+  resolveEarlyPricing,
+  type PaymentTimingChoice,
+} from '@/components/paciente/PatientPaymentTimingPicker'
 import type { PatientProposalPreview } from '@/services/assessmentFamilyResponse'
 
 type PatientProposalSummaryProps = {
   preview: PatientProposalPreview
   selectedOption?: import('@/services/assessmentFamilyResponse').ProposalOption | null
+  selectedPaymentTiming?: PaymentTimingChoice
 }
 
-export function PatientProposalSummary({ preview, selectedOption }: PatientProposalSummaryProps) {
+export function PatientProposalSummary({
+  preview,
+  selectedOption,
+  selectedPaymentTiming,
+}: PatientProposalSummaryProps) {
+  const effectiveTiming: PaymentTimingChoice =
+    selectedPaymentTiming ?? preview.payment_timing ?? 'antecipado'
+  const discountPct = Number(preview.early_cycle_discount_pct ?? 0)
+  const earlyPricing = selectedOption
+    ? resolveEarlyPricing(selectedOption, discountPct, preview.is_valor_social)
+    : null
+  const showEarlyDiscount =
+    effectiveTiming === 'antecipado' && Boolean(earlyPricing && earlyPricing.discountCents > 0)
+  const displayAmountCents = selectedOption
+    ? showEarlyDiscount && earlyPricing
+      ? earlyPricing.earlyTotalCents
+      : selectedOption.total_amount_cents
+    : 0
+  const formattedPct = Number.isInteger(discountPct)
+    ? String(discountPct)
+    : discountPct.toFixed(1).replace('.', ',')
   const deadline = formatFamilyDeadline({
     status: preview.status,
     proposal_sent_at: preview.proposal_sent_at,
@@ -59,18 +84,30 @@ export function PatientProposalSummary({ preview, selectedOption }: PatientPropo
         {selectedOption ? (
           <div className="rounded-lg bg-muted/40 px-4 py-3">
             <p className="text-xs text-muted-foreground">Valor do ciclo escolhido</p>
-            <p className="font-display text-xl font-bold">
-              {formatCurrency(selectedOption.total_amount_cents)}
-            </p>
+            <div className="flex items-baseline gap-2">
+              <p className="font-display text-xl font-bold tabular-nums">
+                {formatCurrency(displayAmountCents)}
+              </p>
+              {showEarlyDiscount ? (
+                <span className="text-xs text-muted-foreground line-through tabular-nums">
+                  {formatCurrency(selectedOption.total_amount_cents)}
+                </span>
+              ) : null}
+            </div>
             {selectedOption.assessment_credit_cents > 0 ? (
               <p className="text-xs text-primary mt-0.5">
                 Inclui desconto de {formatCurrency(selectedOption.assessment_credit_cents)} da avaliação paga
               </p>
             ) : null}
+            {showEarlyDiscount && earlyPricing ? (
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-0.5">
+                Inclui {formattedPct}% de desconto ({formatCurrency(earlyPricing.discountCents)}) por pagar no início do ciclo
+              </p>
+            ) : null}
             <p className="text-xs text-muted-foreground mt-0.5">
-              {preview.payment_timing === 'pos_ciclo'
-                ? 'Pagamento ao final do ciclo via PIX ou boleto'
-                : 'Pagamento antecipado via PIX ou boleto'}
+              {effectiveTiming === 'pos_ciclo'
+                ? 'Pagamento ao final do ciclo via PIX ou boleto (vencimento em 7 dias após concluir as sessões)'
+                : 'Pagamento no início do ciclo via PIX ou boleto'}
             </p>
           </div>
         ) : null}

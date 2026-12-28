@@ -6,6 +6,8 @@ export type ProposalOption = {
   total_amount_cents: number
   gross_amount_cents: number
   assessment_credit_cents: number
+  early_discount_cents?: number
+  early_total_amount_cents?: number
   is_recommended: boolean
 }
 
@@ -21,6 +23,7 @@ export type PatientProposalPreview = {
   response_deadline_at: string | null
   status: string
   payment_timing?: 'antecipado' | 'pos_ciclo'
+  is_valor_social?: boolean
   options: ProposalOption[]
   early_cycle_discount_pct: number
   /** @deprecated use options */

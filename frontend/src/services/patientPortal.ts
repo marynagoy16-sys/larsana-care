@@ -28,6 +28,7 @@ export type ActiveCycleSummary = {
   session_count: number
   status: string
   payment_status: string
+  payment_timing: 'antecipado' | 'pos_ciclo'
   completedSessions: number
   professionalName: string | null
   nextSessionAt: string | null
@@ -174,15 +175,13 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
     supabase
       .from('care_cycles')
       .select(
-        `id, cycle_number, session_count, status, payment_status, assigned_professional_id,
+        `id, cycle_number, session_count, status, payment_status, payment_timing, assigned_professional_id,
         professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name )`,
       )
       .eq('patient_id', patientId)
       .eq('status', 'ativo')
-      .eq('payment_status', 'pago')
       .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .limit(5),
     supabase
       .from('charges_patient')
       .select('id, amount_cents, due_date, payment_status, cycle_id')
@@ -207,14 +206,19 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
       : null
 
   let activeCycle: ActiveCycleSummary | null = null
-  const cycleRow = activeCycleResult.data as {
+  const activeCycleRows = (activeCycleResult.data ?? []) as Array<{
     id: string
     cycle_number: number
     session_count: number
     status: string
     payment_status: string
+    payment_timing: 'antecipado' | 'pos_ciclo' | null
     professionals: { full_name: string } | null
-  } | null
+  }>
+  const cycleRow =
+    activeCycleRows.find(
+      (row) => row.payment_status === 'pago' || row.payment_timing === 'pos_ciclo',
+    ) ?? null
 
   if (cycleRow) {
     const [sessionsResult, nextSessionResult] = await Promise.all([
@@ -251,6 +255,7 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
       session_count: cycleRow.session_count,
       status: cycleRow.status,
       payment_status: cycleRow.payment_status,
+      payment_timing: cycleRow.payment_timing ?? 'pos_ciclo',
       completedSessions: sessionsResult.count ?? 0,
       professionalName:
         cycleRow.professionals?.full_name ?? nextSession?.professionals?.full_name ?? null,

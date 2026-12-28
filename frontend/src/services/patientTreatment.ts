@@ -5,6 +5,7 @@ export type PatientCycleSummary = {
   cycle_number: number
   status: string
   payment_status: string
+  payment_timing: 'antecipado' | 'pos_ciclo'
   session_count: number
   completedSessions: number
   professionalName: string | null
@@ -32,6 +33,7 @@ export type PatientCycleDetail = {
   cycle_number: number
   status: string
   payment_status: string
+  payment_timing: 'antecipado' | 'pos_ciclo'
   session_count: number
   session_unit_price_cents: number
   total_amount_cents: number
@@ -46,6 +48,7 @@ type CycleListRow = {
   cycle_number: number
   status: string
   payment_status: string
+  payment_timing: 'antecipado' | 'pos_ciclo' | null
   session_count: number
   professionals: { full_name: string } | null
   care_sessions: Array<{ status: string; scheduled_at: string | null }> | null
@@ -57,6 +60,7 @@ type CycleDetailRow = {
   cycle_number: number
   status: string
   payment_status: string
+  payment_timing: 'antecipado' | 'pos_ciclo' | null
   session_count: number
   session_unit_price_cents: number
   total_amount_cents: number
@@ -91,6 +95,7 @@ function summarizeCycle(row: CycleListRow, pendingChargeId: string | null): Pati
     cycle_number: row.cycle_number,
     status: row.status,
     payment_status: row.payment_status,
+    payment_timing: row.payment_timing ?? 'pos_ciclo',
     session_count: row.session_count,
     completedSessions,
     professionalName: row.professionals?.full_name ?? null,
@@ -134,7 +139,7 @@ export async function loadPatientTreatmentPage(
   let cyclesQuery = supabase
     .from('care_cycles')
     .select(
-      `id, cycle_number, status, payment_status, session_count,
+      `id, cycle_number, status, payment_status, payment_timing, session_count,
     professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
     care_sessions ( status, scheduled_at )`,
     )
@@ -155,7 +160,11 @@ export async function loadPatientTreatmentPage(
     .filter((row) => isVisibleTreatmentCycle(row.status))
     .map((row) => summarizeCycle(row, pendingChargesByCycleId.get(row.id) ?? null))
   const activeCycle =
-    cycles.find((cycle) => cycle.status === 'ativo' && cycle.payment_status === 'pago') ?? null
+    cycles.find(
+      (cycle) =>
+        cycle.status === 'ativo' &&
+        (cycle.payment_status === 'pago' || cycle.payment_timing === 'pos_ciclo'),
+    ) ?? null
 
   return { activeCycle, cycles }
 }
@@ -165,7 +174,7 @@ export async function loadPatientCycleDetail(cycleId: string): Promise<PatientCy
     supabase
       .from('care_cycles')
       .select(
-        `id, patient_id, cycle_number, status, payment_status, session_count,
+        `id, patient_id, cycle_number, status, payment_status, payment_timing, session_count,
         session_unit_price_cents, total_amount_cents,
       professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
       care_sessions (
@@ -193,6 +202,7 @@ export async function loadPatientCycleDetail(cycleId: string): Promise<PatientCy
     cycle_number: row.cycle_number,
     status: row.status,
     payment_status: row.payment_status,
+    payment_timing: row.payment_timing ?? 'pos_ciclo',
     session_count: row.session_count,
     session_unit_price_cents: row.session_unit_price_cents,
     total_amount_cents: row.total_amount_cents,
