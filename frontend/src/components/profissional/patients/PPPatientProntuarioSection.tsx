@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { cycleStatusLabels, sessionStatusLabels } from '@/constants/labels'
+import { cycleCompositionLabel, sessionDisplayLabel } from '@/lib/cycleProgress'
 import { formatDate, formatDateTime } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import {
@@ -52,14 +53,23 @@ function sessionStatusBadgeClassForCode(status: string) {
   return 'bg-muted text-muted-foreground'
 }
 
-function ProntuarioSessionRow({ session }: { session: PPPatientProntuarioSession }) {
+function ProntuarioSessionRow({
+  cycleNumber,
+  session,
+}: {
+  cycleNumber: number
+  session: PPPatientProntuarioSession
+}) {
   const evolution = session.evolution
+  const isAssessment = session.is_assessment_session || (cycleNumber === 1 && session.session_number === 1)
 
   return (
     <div className="space-y-1.5 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-foreground">Terapia #{session.session_number}</p>
+          <p className="text-xs font-medium text-foreground">
+            {sessionDisplayLabel(cycleNumber, session.session_number, session.is_assessment_session)}
+          </p>
           <p className="text-[10px] text-muted-foreground mt-0.5">
             {session.scheduled_at ? formatDateTime(session.scheduled_at) : 'Data a definir'}
           </p>
@@ -82,7 +92,7 @@ function ProntuarioSessionRow({ session }: { session: PPPatientProntuarioSession
             Evolução em {formatDate(evolution.recorded_at ?? evolution.created_at)}
           </p>
         </>
-      ) : session.status === 'realizada' ? (
+      ) : session.status === 'realizada' && !isAssessment ? (
         <p className="text-xs text-amber-700 dark:text-amber-300">Evolução pendente de registro.</p>
       ) : null}
     </div>
@@ -106,7 +116,9 @@ function ProntuarioCycleSection({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const statusLabel = status ? (cycleStatusLabels[status] ?? status) : null
-  const completedCount = sessions.filter((session) => session.status === 'realizada').length
+  const completedCount = sessions.filter(
+    (session) => session.status === 'realizada' && !(cycleNumber === 1 && session.is_assessment_session),
+  ).length
   const evolutionCount = sessions.filter((session) => session.evolution).length
 
   return (
@@ -119,7 +131,7 @@ function ProntuarioCycleSection({
         <div>
           <p className="text-sm font-semibold text-foreground">Ciclo {cycleNumber}</p>
           <p className="text-xs text-muted-foreground">
-            {sessionCount} terapia{sessionCount === 1 ? '' : 's'}
+            {cycleCompositionLabel(cycleNumber, sessionCount)}
             {completedCount > 0 ? ` · ${completedCount} concluída${completedCount === 1 ? '' : 's'}` : ''}
             {evolutionCount > 0 ? ` · ${evolutionCount} evolução${evolutionCount === 1 ? '' : 'ões'}` : ''}
             {statusLabel ? ` · ${statusLabel}` : ''}
@@ -147,7 +159,9 @@ function ProntuarioCycleSection({
               {sessions.length === 0 ? (
                 <p className="px-4 py-3 text-xs text-muted-foreground">Nenhuma terapia neste ciclo.</p>
               ) : (
-                sessions.map((session) => <ProntuarioSessionRow key={session.id} session={session} />)
+                sessions.map((session) => (
+                  <ProntuarioSessionRow key={session.id} cycleNumber={cycleNumber} session={session} />
+                ))
               )}
             </div>
           </motion.div>

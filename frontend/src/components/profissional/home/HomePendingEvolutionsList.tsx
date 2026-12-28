@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
+import { sessionDisplayLabel } from '@/lib/cycleProgress'
 import { cn } from '@/lib/utils'
 import {
   pendingEvolutionDeadlineLabel,
@@ -37,7 +38,9 @@ export function HomePendingEvolutionsList({ items }: HomePendingEvolutionsListPr
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{patientName}</p>
               <p className="text-xs text-muted-foreground">
-                {cycle != null ? `Ciclo ${cycle} · Terapia #${row.session_number}` : `Terapia #${row.session_number}`}
+                {cycle != null
+                  ? `Ciclo ${cycle} · ${sessionDisplayLabel(cycle, row.session_number, false)}`
+                  : `Terapia ${row.session_number}`}
               </p>
             </div>
             <Badge

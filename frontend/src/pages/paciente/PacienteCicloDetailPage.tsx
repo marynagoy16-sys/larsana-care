@@ -3,10 +3,11 @@ import { supabase } from '@/lib/supabase'
 import { uploadRescheduleCertificate } from '@/services/sessionReschedule'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CreditCard, Sparkles } from 'lucide-react'
+import { CalendarClock, CreditCard } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CycleSessionsProgress } from '@/components/cycles/CycleSessionsProgress'
+import { EarlyCyclePaymentCard } from '@/components/paciente/EarlyCyclePaymentCard'
 import { PatientRescheduleSessionDialog } from '@/components/paciente/PatientRescheduleSessionDialog'
 import { PacienteEmptyState, PacienteSubpageShell } from '@/components/paciente/PacienteSubpageShell'
 import { sessionStatusLabels } from '@/constants/labels'
@@ -75,7 +76,7 @@ export function PacienteCicloDetailPage() {
     : '/paciente/pagamentos'
 
   const canReschedule =
-    cycle?.status === 'ativo' &&
+    (cycle?.status === 'ativo' || cycle?.status === 'em_pausa') &&
     (cycle.payment_status === 'pago' || cycle.payment_timing === 'pos_ciclo')
   const progress = cycle
     ? cycleTherapyProgress(cycle.cycle_number, cycle.session_count, cycle.completedSessions)
@@ -125,30 +126,18 @@ export function PacienteCicloDetailPage() {
             )}
 
             {canPayEarly && (
-              <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                    <Sparkles size={18} className="text-primary" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <div>
-                      <p className="font-semibold text-foreground">Pagamento ao final do ciclo</p>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        A cobrança será gerada automaticamente após a última sessão (vencimento em 7 dias). Se preferir,
-                        você pode antecipar agora via PIX ou boleto com <strong>5% de desconto</strong>.
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={payEarlyMutation.isPending}
-                      onClick={() => payEarlyMutation.mutate(cycle.id)}
-                    >
-                      {payEarlyMutation.isPending ? 'Gerando cobrança…' : 'Pagar agora com 5% de desconto'}
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              <EarlyCyclePaymentCard
+                title="Pagamento ao final do ciclo"
+                description={
+                  <>
+                    A cobrança será gerada automaticamente após a última sessão (vencimento em 7
+                    dias). Se preferir, você pode antecipar agora via PIX ou boleto com{' '}
+                    <strong>5% de desconto</strong>.
+                  </>
+                }
+                isPending={payEarlyMutation.isPending}
+                onConfirm={() => payEarlyMutation.mutate(cycle.id)}
+              />
             )}
 
             <section className="rounded-xl border border-border bg-card overflow-hidden">
@@ -180,7 +169,8 @@ export function PacienteCicloDetailPage() {
                     const sessionLabel = sessionStatusLabels[session.status] ?? session.status
                     const showReschedule =
                       canReschedule
-                      && session.scheduled_at
+                      && !session.isAssessment
+                      && Boolean(session.scheduled_at)
                       && (session.status === 'prevista' || session.status === 'remarcada')
 
                     return (
@@ -198,14 +188,16 @@ export function PacienteCicloDetailPage() {
                           {showReschedule && (
                             <Button
                               type="button"
-                              variant="link"
-                              className="h-auto p-0 mt-2 text-xs"
+                              variant="outline"
+                              size="sm"
+                              className="mt-2.5 h-8 gap-1.5 text-xs"
                               onClick={() => {
                                 setRescheduleSessionId(session.id)
                                 setRescheduleScheduledAt(session.scheduled_at)
                               }}
                             >
-                              Remarcar
+                              <CalendarClock className="size-3.5" />
+                              Solicitar remarcação
                             </Button>
                           )}
                         </div>
@@ -314,7 +306,10 @@ export function PacienteCicloDetailPage() {
                 sessionId={rescheduleSessionId}
                 patientId={cycle.patient_id}
                 scheduledAt={rescheduleScheduledAt}
-                onSuccess={() => refetch()}
+                onSuccess={() => {
+                  toast.success('Pedido de remarcação enviado ao profissional! As novas opções aparecerão no Chat.')
+                  void refetch()
+                }}
               />
             )}
           </>

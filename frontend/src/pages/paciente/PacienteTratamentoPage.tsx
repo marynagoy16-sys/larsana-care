@@ -6,6 +6,7 @@ import { PacienteEmptyState } from '@/components/paciente/PacienteSubpageShell'
 import { PatientActiveTreatmentCard } from '@/components/paciente/PatientActiveTreatmentCard'
 import { patientCycleStatusLabels } from '@/constants/labels'
 import { useActivePatient } from '@/contexts/ActivePatientContext'
+import { cycleTherapyProgress } from '@/lib/cycleProgress'
 import { loadPatientTreatmentPage, patientTreatmentQueryKeys } from '@/services/patientTreatment'
 import { cn } from '@/lib/utils'
 
@@ -55,6 +56,11 @@ export function PacienteTratamentoPage() {
                 <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
                   {otherCycles.map((cycle) => {
                     const statusLabel = patientCycleStatusLabels[cycle.status] ?? cycle.status
+                    const progress = cycleTherapyProgress(
+                      cycle.cycle_number,
+                      cycle.session_count,
+                      cycle.completedSessions,
+                    )
 
                     return (
                       <Link
@@ -66,7 +72,8 @@ export function PacienteTratamentoPage() {
                           <p className="font-medium text-foreground">Ciclo #{cycle.cycle_number}</p>
                           <p className="text-xs text-muted-foreground mt-0.5">
                             {cycle.professionalName ? `${cycle.professionalName} · ` : ''}
-                            {cycle.completedSessions}/{cycle.session_count} sessões
+                            {progress.done}/{progress.total} terapias
+                            {cycle.cycle_number === 1 ? ' (+ avaliação)' : ''}
                           </p>
                         </div>
                         <span

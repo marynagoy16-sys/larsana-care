@@ -11,6 +11,7 @@ import { PatientSearchField } from '@/components/forms/PatientSearchField'
 import { FormActions } from '@/components/crud/FormActions'
 import { useCrudMutation } from '@/hooks/useCrudMutation'
 import { requiredString } from '@/schemas/common'
+import { sessionDisplayLabel } from '@/lib/cycleProgress'
 import { sanitizeRichText } from '@/lib/sanitize'
 import { supabase } from '@/lib/supabase'
 import { medicalRecordsService } from '@/services/index'
@@ -123,7 +124,7 @@ export function PPEvolucaoNovaPage() {
                   <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
                     <p className="font-medium">{sessionContext.patientName}</p>
                     <p className="text-muted-foreground mt-0.5">
-                      Ciclo {sessionContext.cycleNumber} · Terapia #{sessionContext.sessionNumber}
+                      Ciclo {sessionContext.cycleNumber} · {sessionDisplayLabel(sessionContext.cycleNumber, sessionContext.sessionNumber, false)}
                     </p>
                   </div>
                 </>

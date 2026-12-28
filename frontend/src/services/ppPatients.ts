@@ -304,6 +304,7 @@ export type PPPatientProntuarioSession = {
   session_number: number
   status: string
   scheduled_at: string | null
+  is_assessment_session: boolean
   evolution: PPPatientProntuarioRecord | null
 }
 
@@ -336,6 +337,7 @@ type CareSessionRow = {
   session_number: number
   scheduled_at: string | null
   status: string
+  is_assessment_session: boolean
 }
 
 type CareCycleRow = {
@@ -364,6 +366,7 @@ function buildCycleSessions(
         session_number: sessionNumber,
         status: UNPLANNED_SESSION_STATUS,
         scheduled_at: null,
+        is_assessment_session: cycle.cycle_number === 1 && sessionNumber === 1,
         evolution: null,
       }
     }
@@ -373,6 +376,7 @@ function buildCycleSessions(
       session_number: session.session_number,
       status: session.status,
       scheduled_at: session.scheduled_at,
+      is_assessment_session: Boolean(session.is_assessment_session),
       evolution: evolutionBySessionId.get(session.id) ?? null,
     }
   })
@@ -404,7 +408,8 @@ export async function getPPPatientProntuario(patientId: string): Promise<PPPatie
           id,
           session_number,
           scheduled_at,
-          status
+          status,
+          is_assessment_session
         )
       `)
       .eq('patient_id', patientId)

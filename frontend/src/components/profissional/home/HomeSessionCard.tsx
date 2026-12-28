@@ -1,6 +1,7 @@
 import { format, isSameDay, parseISO } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
+import { sessionDisplayLabel } from '@/lib/cycleProgress'
 import { getAgendaStatusConfig } from '@/lib/sessionStatus'
 import { cn } from '@/lib/utils'
 import type { AgendaSessionItem } from '@/services/ppAgenda'
@@ -35,7 +36,7 @@ export function HomeSessionCard({ session, className }: HomeSessionCardProps) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{session.patientName}</p>
           <p className="text-xs text-muted-foreground">
-            Ciclo {session.cycleNumber} · Terapia #{session.sessionNumber}
+            Ciclo {session.cycleNumber} · {sessionDisplayLabel(session.cycleNumber, session.sessionNumber, session.isAssessment)}
           </p>
         </div>
         <Badge className={cn('shrink-0 border-0', cfg.badge)}>{cfg.label}</Badge>

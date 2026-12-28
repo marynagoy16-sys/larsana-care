@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { PPAccountSubpageHeader } from '@/components/profissional/account/PPAccountSubpageHeader'
 import { EntityListPage } from '@/components/crud/EntityListPage'
 import { Badge } from '@/components/ui/badge'
+import { sessionDisplayLabel } from '@/lib/cycleProgress'
 import { formatDateTime } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import {
@@ -65,8 +66,8 @@ export function PPEvolucoesPage() {
             const ref = pending.check_out_at ?? pending.scheduled_at
             const therapyLabel =
               cycle != null
-                ? `Ciclo ${cycle} · Terapia #${pending.session_number}`
-                : `Terapia #${pending.session_number}`
+                ? `Ciclo ${cycle} · ${sessionDisplayLabel(cycle, pending.session_number, false)}`
+                : `Terapia ${pending.session_number}`
             return ref ? `${therapyLabel} · ${formatDateTime(ref)}` : therapyLabel
           },
         },

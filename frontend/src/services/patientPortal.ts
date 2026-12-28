@@ -221,12 +221,18 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
     ) ?? null
 
   if (cycleRow) {
+    let completedSessionsQuery = supabase
+      .from('care_sessions')
+      .select('id', { count: 'exact', head: true })
+      .eq('cycle_id', cycleRow.id)
+      .eq('status', 'realizada')
+
+    if (cycleRow.cycle_number === 1) {
+      completedSessionsQuery = completedSessionsQuery.eq('is_assessment_session', false)
+    }
+
     const [sessionsResult, nextSessionResult] = await Promise.all([
-      supabase
-        .from('care_sessions')
-        .select('id', { count: 'exact', head: true })
-        .eq('cycle_id', cycleRow.id)
-        .eq('status', 'realizada'),
+      completedSessionsQuery,
       supabase
         .from('care_sessions')
         .select(

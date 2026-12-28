@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Calendar, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CycleSessionsProgress } from '@/components/cycles/CycleSessionsProgress'
+import { cycleTherapyProgress } from '@/lib/cycleProgress'
 import { formatDateTime } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import type { ActiveCycleSummary } from '@/services/patientPortal'
@@ -18,6 +19,11 @@ export function PatientActiveTreatmentCard({
   featured = false,
 }: PatientActiveTreatmentCardProps) {
   const professionalName = cycle.professionalName ?? professionalNameFallback ?? null
+  const progress = cycleTherapyProgress(
+    cycle.cycle_number,
+    cycle.session_count,
+    cycle.completedSessions,
+  )
 
   return (
     <section
@@ -38,7 +44,7 @@ export function PatientActiveTreatmentCard({
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">Ciclo #{cycle.cycle_number}</p>
         </div>
-        <CycleSessionsProgress done={cycle.completedSessions} total={cycle.session_count} fullWidth />
+        <CycleSessionsProgress done={progress.done} total={progress.total} fullWidth />
       </div>
       <div className="p-5 space-y-4 text-sm">
         {professionalName ? (

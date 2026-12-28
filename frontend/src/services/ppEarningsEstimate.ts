@@ -67,7 +67,7 @@ export async function getPPEarningsEstimate(): Promise<PPEarningsEstimateData | 
         session_unit_price_cents, total_amount_cents, is_first_month_capture,
         started_at, created_at,
         patients ( full_name ),
-        care_sessions ( id, status )
+        care_sessions ( id, status, is_assessment_session )
       `,
         )
         .eq('assigned_professional_id', professional.id)
@@ -112,8 +112,11 @@ export async function getPPEarningsEstimate(): Promise<PPEarningsEstimateData | 
     const patientRaw = row.patients as { full_name: string } | { full_name: string }[] | null
     const patientName =
       (Array.isArray(patientRaw) ? patientRaw[0] : patientRaw)?.full_name ?? 'Paciente'
-    const sessions = (row.care_sessions as Array<{ id: string; status: string }> | null) ?? []
-    const completedSessions = sessions.filter((s) => s.status === 'realizada').length
+    const sessions =
+      (row.care_sessions as Array<{ id: string; status: string; is_assessment_session?: boolean }> | null) ?? []
+    const completedSessions = sessions.filter(
+      (s) => s.status === 'realizada' && !(row.cycle_number === 1 && s.is_assessment_session),
+    ).length
     const isFirstCycle = Boolean(row.is_first_month_capture || row.cycle_number === 1)
     const appliedPercent = isFirstCycle ? cycle1Percent : cycle2Percent
     const grossCents =

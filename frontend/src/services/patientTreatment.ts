@@ -51,7 +51,7 @@ type CycleListRow = {
   payment_timing: 'antecipado' | 'pos_ciclo' | null
   session_count: number
   professionals: { full_name: string } | null
-  care_sessions: Array<{ status: string; scheduled_at: string | null }> | null
+  care_sessions: Array<{ status: string; scheduled_at: string | null; is_assessment_session: boolean }> | null
 }
 
 type CycleDetailRow = {
@@ -77,7 +77,9 @@ type CycleDetailRow = {
 
 function summarizeCycle(row: CycleListRow, pendingChargeId: string | null): PatientCycleSummary {
   const sessions = row.care_sessions ?? []
-  const completedSessions = sessions.filter((s) => s.status === 'realizada').length
+  const completedSessions = sessions.filter(
+    (s) => s.status === 'realizada' && !(row.cycle_number === 1 && s.is_assessment_session),
+  ).length
   const nowIso = new Date().toISOString()
   const nextSessionAt =
     sessions
@@ -141,7 +143,7 @@ export async function loadPatientTreatmentPage(
     .select(
       `id, cycle_number, status, payment_status, payment_timing, session_count,
     professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
-    care_sessions ( status, scheduled_at )`,
+    care_sessions ( status, scheduled_at, is_assessment_session )`,
     )
     .neq('status', 'rascunho')
 
@@ -206,7 +208,9 @@ export async function loadPatientCycleDetail(cycleId: string): Promise<PatientCy
     session_count: row.session_count,
     session_unit_price_cents: row.session_unit_price_cents,
     total_amount_cents: row.total_amount_cents,
-    completedSessions: sessions.filter((s) => s.status === 'realizada').length,
+    completedSessions: sessions.filter(
+      (s) => s.status === 'realizada' && !(row.cycle_number === 1 && s.is_assessment_session),
+    ).length,
     professionalName: row.professionals?.full_name ?? null,
     pendingChargeId: pendingChargesByCycleId.get(row.id) ?? null,
     sessions: sessions.map((session) => ({

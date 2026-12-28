@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { supabase } from '@/lib/supabase'
+import { mapSupabaseError } from '@/lib/supabase-errors'
 import { uploadRescheduleCertificate } from '@/services/sessionReschedule'
 
 const REASONS = [
@@ -67,7 +68,10 @@ export function PatientRescheduleSessionDialog({
       setReason('')
       setAttachment(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível solicitar a remarcação.')
+      setError(
+        mapSupabaseError(err instanceof Error ? err : null) ||
+          'Não foi possível solicitar a remarcação.',
+      )
     } finally {
       setSubmitting(false)
     }

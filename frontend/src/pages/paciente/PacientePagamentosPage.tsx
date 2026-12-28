@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Sparkles } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { EarlyCyclePaymentCard } from '@/components/paciente/EarlyCyclePaymentCard'
 import { PacienteEmptyState, PacienteSubpageShell } from '@/components/paciente/PacienteSubpageShell'
+import { cycleTherapyProgress } from '@/lib/cycleProgress'
 import { formatCurrency, formatDate } from '@/lib/formatters'
 import { paymentStatusLabels } from '@/constants/labels'
 import { useActivePatient } from '@/contexts/ActivePatientContext'
@@ -73,37 +74,28 @@ export function PacientePagamentosPage() {
       <div className="space-y-4 pb-8">
         <p className="text-sm text-muted-foreground">PIX, boletos e comprovantes dos ciclos</p>
 
-        {posCicloOpenCycles.map((cycle) => (
-          <div
-            key={cycle.id}
-            className="rounded-xl border border-primary/25 bg-primary/5 p-4"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <Sparkles size={18} className="text-primary" />
-              </div>
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <div>
-                  <p className="font-semibold text-sm text-foreground">
-                    Ciclo #{cycle.cycle_number} — pagamento ao final do ciclo
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                    A cobrança será gerada automaticamente após a última terapia ({cycle.completedSessions}/{cycle.session_count} concluídas).
-                    Se preferir, pague agora com <strong>5% de desconto</strong>.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={payEarlyMutation.isPending}
-                  onClick={() => payEarlyMutation.mutate(cycle.id)}
-                >
-                  {payEarlyMutation.isPending ? 'Gerando cobrança…' : 'Pagar agora com 5% de desconto'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
+        {posCicloOpenCycles.map((cycle) => {
+          const progress = cycleTherapyProgress(
+            cycle.cycle_number,
+            cycle.session_count,
+            cycle.completedSessions,
+          )
+          return (
+            <EarlyCyclePaymentCard
+              key={cycle.id}
+              title={`Ciclo #${cycle.cycle_number} — pagamento ao final do ciclo`}
+              description={
+                <>
+                  A cobrança será gerada automaticamente após a última terapia ({progress.done}/
+                  {progress.total} concluídas). Se preferir, pague agora com{' '}
+                  <strong>5% de desconto</strong>.
+                </>
+              }
+              isPending={payEarlyMutation.isPending}
+              onConfirm={() => payEarlyMutation.mutate(cycle.id)}
+            />
+          )
+        })}
 
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando pagamentos…</p>

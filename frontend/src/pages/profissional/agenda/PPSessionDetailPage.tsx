@@ -13,6 +13,7 @@ import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
 import { SessionAddressMapPreview } from '@/components/agenda/SessionAddressMapPreview'
 import { useImmersiveLayout } from '@/contexts/ImmersiveLayoutContext'
 import { buildGoogleMapsSearchUrl } from '@/lib/geo'
+import { sessionDisplayLabel } from '@/lib/cycleProgress'
 import { getAgendaStatusConfig, canEvolveTherapy } from '@/lib/sessionStatus'
 import { cn } from '@/lib/utils'
 import {
@@ -254,7 +255,7 @@ function SessionDetailBody({
             <DetailField label="Ciclo e terapia">
               <span className="flex items-center justify-between gap-3">
                 <span className="min-w-0">
-                  Ciclo {session.cycleNumber} · Terapia #{session.sessionNumber}
+                  Ciclo {session.cycleNumber} · {sessionDisplayLabel(session.cycleNumber, session.sessionNumber, session.isAssessment)}
                 </span>
                 <Badge className={cn('shrink-0', statusCfg.badge)}>{statusCfg.label}</Badge>
               </span>
@@ -504,7 +505,7 @@ export function PPSessionDetailPage() {
             <div className="flex items-center gap-2 flex-wrap mt-0.5">
               <Badge className={statusCfg.badge}>{statusCfg.label}</Badge>
               <span className="text-sm text-muted-foreground">
-                Ciclo {session.cycleNumber} · Terapia #{session.sessionNumber}
+                Ciclo {session.cycleNumber} · {sessionDisplayLabel(session.cycleNumber, session.sessionNumber, session.isAssessment)}
               </span>
             </div>
           </div>

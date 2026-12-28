@@ -9,6 +9,7 @@ import { DetailPageSkeleton } from '@/components/crud/list-page/CrudListSkeleton
 import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
 import { Badge } from '@/components/ui/badge'
 import { cycleStatusLabels } from '@/constants/labels'
+import { cycleTherapyProgress } from '@/lib/cycleProgress'
 import { formatCurrency, formatDateTime } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import { getPPEarningsEstimate } from '@/services/ppEarningsEstimate'
@@ -107,7 +108,13 @@ export function PPSimuladorPage() {
                   </p>
                 ) : (
                   <div className="overflow-hidden rounded-xl border border-border bg-card divide-y divide-border">
-                    {data.active_cycles.map((cycle) => (
+                    {data.active_cycles.map((cycle) => {
+                      const progress = cycleTherapyProgress(
+                        cycle.cycle_number,
+                        cycle.session_count,
+                        cycle.completed_sessions,
+                      )
+                      return (
                       <button
                         key={cycle.cycle_id}
                         type="button"
@@ -130,7 +137,7 @@ export function PPSimuladorPage() {
                             {cycle.patient_name} · Ciclo #{cycle.cycle_number}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            {cycle.completed_sessions}/{cycle.session_count} terapias · repasse de {cycle.applied_percent}%
+                            {progress.done}/{progress.total} terapias{cycle.cycle_number === 1 ? ' (+ avaliação)' : ''} · repasse de {cycle.applied_percent}%
                             {cycle.advance_deduction_cents > 0
                               ? ` (já abatido adiantamento de ${formatCurrency(cycle.advance_deduction_cents)})`
                               : ''}
@@ -138,7 +145,8 @@ export function PPSimuladorPage() {
                         </div>
                         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                       </button>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </section>

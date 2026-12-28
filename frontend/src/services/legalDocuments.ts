@@ -113,6 +113,31 @@ export async function hasPendingReaccept(profile?: LegalTermProfile): Promise<bo
   return Boolean(data)
 }
 
+export async function getCycleLegalAcceptanceStatus(cycleId: string): Promise<{
+  anexoI: boolean
+  anexoII: boolean
+  allAccepted: boolean
+}> {
+  const { data, error } = await supabase
+    .from('cycle_legal_acceptances' as never)
+    .select('term_id, legal_terms ( term_type )')
+    .eq('cycle_id' as never, cycleId)
+
+  if (error) throw error
+
+  const types = new Set<string>()
+  for (const row of (data ?? []) as Array<{
+    legal_terms?: { term_type?: string } | Array<{ term_type?: string }> | null
+  }>) {
+    const term = Array.isArray(row.legal_terms) ? row.legal_terms[0] : row.legal_terms
+    if (term?.term_type) types.add(term.term_type)
+  }
+
+  const anexoI = types.has('ANEXO_I_COMERCIAL_PACIENTE')
+  const anexoII = types.has('ANEXO_II_CANCELAMENTO_PACIENTE')
+  return { anexoI, anexoII, allAccepted: anexoI && anexoII }
+}
+
 export async function recordCycleLegalAcceptances(
   cycleId: string,
   acceptAnexoI = true,
