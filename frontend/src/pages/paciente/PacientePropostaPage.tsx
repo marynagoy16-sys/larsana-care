@@ -101,8 +101,13 @@ export function PacientePropostaPage() {
       queryClient.invalidateQueries({ queryKey: ['paciente', 'charges-list'] })
       queryClient.invalidateQueries({ queryKey: ['paciente', 'cycles'] })
 
-      if (result.family_response === 'SIM' && result.charge_id) {
-        navigate(`/paciente/pagamentos/${result.charge_id}`)
+      if (result.family_response === 'SIM') {
+        if (result.charge_id) {
+          navigate(`/paciente/pagamentos/${result.charge_id}`)
+          return
+        }
+        toast.success('Proposta aceita! Seu ciclo de tratamento foi iniciado.')
+        navigate('/paciente/tratamento')
         return
       }
 
@@ -179,6 +184,7 @@ export function PacientePropostaPage() {
   }
 
   const preview = previewQuery.data
+  const isPosCiclo = preview.payment_timing === 'pos_ciclo'
   const canAccept = acceptAnexoI && acceptAnexoII && Boolean(selectedOption)
 
   return (
@@ -227,7 +233,7 @@ export function PacientePropostaPage() {
             onClick={handleAcceptClick}
             disabled={acceptMutation.isPending || !canAccept}
           >
-            Aceitar e pagar
+            {isPosCiclo ? 'Aceitar proposta' : 'Aceitar e pagar'}
           </Button>
           <Button
             size="lg"

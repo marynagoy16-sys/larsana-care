@@ -1,4 +1,7 @@
-# Plano: aulas em vídeo via YouTube (não listado)
+# Plano: aulas em vídeo via link do YouTube (não listado)
+
+> [!NOTE]
+> **Decisão confirmada:** o cadastro de aulas em vídeo será feito **colando o link do YouTube** (vídeo **Não listado** no YouTube Studio), sem upload direto via API do YouTube e **sem necessidade de credenciais** (API Key, OAuth ou Google Cloud).
 
 ## 1. Situação atual (código + banco)
 
@@ -29,9 +32,15 @@
 > [!WARNING]
 > **Não listado não é protegido.** Quem tiver o link (ou abrir o código da página) consegue assistir e compartilhar fora do sistema. Para treinamento interno isso costuma ser aceitável. Se o conteúdo for sigiloso (ex.: regras de comissionamento), a alternativa com proteção real é Vimeo (restrição por domínio, pago) ou Cloudflare Stream / Bunny (links assinados).
 
-**Vantagens:** sem limite de tamanho, sem custo de armazenamento e tráfego, o YouTube comprime e ajusta a qualidade à internet de quem assiste, e funciona bem no celular.
+**Vantagens:** sem limite de tamanho, sem custo de armazenamento e tráfego, o YouTube comprime e ajusta a qualidade à internet de quem assiste, funciona bem no celular e não exige nenhuma credencial de API.
 
 **Desvantagens:** logo e marca do YouTube visíveis; o título pode levar para o youtube.com; o YouTube pode exibir anúncios mesmo em canal não monetizado; vídeos com música protegida podem ser bloqueados (Content ID).
+
+### Por que colar o link (e não fazer upload direto do sistema para o YouTube via API)
+- **Bloqueio como Privado:** projetos novos na YouTube Data API v3 têm todos os uploads travados automaticamente como *Privado* (que não toca incorporado), mesmo enviando como *Não listado*.
+- **Auditoria formal do Google:** para liberar *Não listado* via API é obrigatório passar por verificação OAuth + *YouTube API Services Audit* (formulário, política de privacidade, vídeo de demonstração e semanas de análise).
+- **Cota baixa e risco de queda:** limite padrão de ~6 uploads/dia (1.600 de 10.000 unidades/dia) e risco de desconexão/expiração do token OAuth da conta dona do canal (7 dias em modo teste, ou revogação por troca de senha/permissão).
+- **Mesmo resultado final:** para quem assiste à aula, o player e o comportamento são idênticos ao de subir no YouTube Studio e colar o link.
 
 ## 3. Decisão de modelagem
 
@@ -59,11 +68,11 @@ ALTER TABLE public.academy_lessons
 
 ### Fase 2: Cadastro no admin (`/admin/academy/cursos/:id`)
 Arquivos: `AcademyContentFormFields.tsx` (usado por `LessonFormModal` e `ContentFormModal`), `academyAdmin.ts`.
-- Quando o tipo for **vídeo**, mostrar a escolha **"YouTube (recomendado)" ou "Enviar arquivo"**.
-- Campo **"Link do YouTube"**: valida, extrai o ID e mostra uma **prévia do player** no próprio formulário.
+- Quando o tipo for **vídeo**, o padrão será **"Link do YouTube"** (mantendo "Enviar arquivo" apenas como opção secundária para arquivos pequenos).
+- Campo **"Link do YouTube"**: aceita qualquer formato de link (`watch?v=`, `youtu.be/`, `shorts/`, `embed/`, `live/`), valida, extrai o ID de 11 caracteres e mostra uma **prévia do player** no próprio formulário.
 - **Duração preenchida sozinha** pelo `getDuration()` da prévia.
-- Texto de ajuda: "No YouTube Studio deixe o vídeo como **Não listado**, com **Permitir incorporação** ligado e marque **Não é conteúdo para crianças**."
-- O upload continua disponível para arquivos pequenos.
+- Texto de ajuda no formulário: "Suba o vídeo no YouTube Studio como **Não listado**, deixe **Permitir incorporação** ligado, marque **Não é conteúdo para crianças** e cole o link aqui."
+- Nenhuma credencial ou login do YouTube é necessária no painel.
 
 ### Fase 3: Player na web
 Novo componente `YouTubeLessonPlayer.tsx`, usado em `AcademyLessonPlayer.tsx` e `LarsanaPillContentPlayer.tsx`.
@@ -95,9 +104,12 @@ Novo componente `YouTubeLessonPlayer.tsx`, usado em `AcademyLessonPlayer.tsx` e 
 4. Evitar música com direitos autorais.
 5. Copiar o link do vídeo e colar no cadastro da aula.
 
-## 6. Pontos para decidir
+## 6. Pontos definidos e pendentes
 
-1. O fato de quem tiver o link poder assistir fora do sistema é aceitável para esses conteúdos?
-2. A regra de conclusão de **90% assistido** está boa?
-3. Entra o **app mobile** agora (exige novo build) ou só a web nesta etapa?
-4. Faço a **correção dos PDFs** junto?
+**Já definido:**
+- Fluxo de cadastro de vídeo via **link do YouTube (Não listado)** colado no formulário da aula (sem API Key / OAuth).
+
+**Falta confirmar para iniciar a implementação:**
+1. A regra de conclusão de **90% assistido** está boa?
+2. Entra o **app mobile** agora (exige novo build) ou só a **web** nesta etapa?
+3. Faço a **correção dos PDFs quebrados** (link assinado) junto?

@@ -20,6 +20,7 @@ export type PatientProposalPreview = {
   proposal_sent_at: string | null
   response_deadline_at: string | null
   status: string
+  payment_timing?: 'antecipado' | 'pos_ciclo'
   options: ProposalOption[]
   early_cycle_discount_pct: number
   /** @deprecated use options */
@@ -31,6 +32,7 @@ export type AcceptProposalResult = {
   family_response: 'SIM' | 'NAO'
   cycle_id?: string
   charge_id?: string
+  payment_timing?: 'antecipado' | 'pos_ciclo'
 }
 
 export async function getPatientProposalPreview(

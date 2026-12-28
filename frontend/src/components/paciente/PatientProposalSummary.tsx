@@ -67,7 +67,11 @@ export function PatientProposalSummary({ preview, selectedOption }: PatientPropo
                 Inclui desconto de {formatCurrency(selectedOption.assessment_credit_cents)} da avaliação paga
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground mt-0.5">Pagamento antecipado via PIX ou boleto</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {preview.payment_timing === 'pos_ciclo'
+                ? 'Pagamento ao final do ciclo via PIX ou boleto'
+                : 'Pagamento antecipado via PIX ou boleto'}
+            </p>
           </div>
         ) : null}
       </div>
