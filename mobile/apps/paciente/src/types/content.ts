@@ -1,4 +1,7 @@
+import type { VideoProvider } from '@larsana/shared'
+
 export type AcademyContentType = 'video' | 'pdf' | 'richtext' | 'quiz' | 'exercise_steps' | 'ebook'
+export type AcademyVideoProvider = VideoProvider
 
 export interface LarsanaPillCategory {
   id: string
@@ -19,6 +22,8 @@ export interface LarsanaPillContent {
   content_type: AcademyContentType
   content: string | null
   storage_path: string | null
+  video_provider: AcademyVideoProvider
+  video_external_id: string | null
   duration_seconds: number | null
   sort_order: number
   is_published: boolean

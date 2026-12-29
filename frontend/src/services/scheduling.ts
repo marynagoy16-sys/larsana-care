@@ -87,7 +87,7 @@ export async function patientConfirmSlot(
   const { data, error } = await supabase.rpc('patient_confirm_slot', {
     p_proposal_id: proposalId,
     p_slot_id: slotId,
-    p_choice_label: options?.choiceLabel ?? null,
+    p_choice_label: options?.choiceLabel ?? undefined,
   })
   if (error) throw error
   return data as { proposal_id: string; status: string; session_id: string | null }

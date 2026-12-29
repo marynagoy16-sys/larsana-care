@@ -118,12 +118,58 @@ export async function getPrimaryPatientId(): Promise<string | null> {
   return data?.id ?? null
 }
 
-export async function markContentComplete(patientId: string, contentId: string): Promise<void> {
+export interface LarsanaPillContentProgress {
+  progress_percent: number
+  last_position_seconds: number
+  completed_at: string | null
+}
+
+export async function getContentProgress(
+  patientId: string,
+  contentId: string,
+): Promise<LarsanaPillContentProgress | null> {
+  const { data, error } = await supabase
+    .from('larsanapill_content_progress')
+    .select('progress_percent, last_position_seconds, completed_at')
+    .eq('patient_id', patientId)
+    .eq('content_id', contentId)
+    .maybeSingle()
+  if (error) throw error
+  return data as LarsanaPillContentProgress | null
+}
+
+export async function saveContentProgress(
+  patientId: string,
+  contentId: string,
+  progressPercent: number,
+  lastPositionSeconds: number,
+): Promise<void> {
+  const clampedPercent = Math.max(0, Math.min(100, Math.round(progressPercent)))
+  const safePosition = Math.max(0, Math.floor(lastPositionSeconds))
+  const { error } = await supabase.from('larsanapill_content_progress').upsert(
+    {
+      patient_id: patientId,
+      content_id: contentId,
+      progress_percent: clampedPercent,
+      last_position_seconds: safePosition,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'patient_id,content_id' },
+  )
+  if (error) throw error
+}
+
+export async function markContentComplete(
+  patientId: string,
+  contentId: string,
+  lastPositionSeconds = 0,
+): Promise<void> {
   const { error } = await supabase.from('larsanapill_content_progress').upsert(
     {
       patient_id: patientId,
       content_id: contentId,
       progress_percent: 100,
+      last_position_seconds: Math.max(0, Math.floor(lastPositionSeconds)),
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },

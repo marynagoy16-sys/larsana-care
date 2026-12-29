@@ -48,6 +48,8 @@ export type AcademyDatabaseTables = {
     content_type: string
     content: string | null
     storage_path: string | null
+    video_provider: string
+    video_external_id: string | null
     duration_seconds: number | null
     sort_order: number
     is_published: boolean
@@ -123,6 +125,8 @@ export type AcademyDatabaseTables = {
     content_type: string
     content: string | null
     storage_path: string | null
+    video_provider: string
+    video_external_id: string | null
     duration_seconds: number | null
     sort_order: number
     is_published: boolean
@@ -135,6 +139,7 @@ export type AcademyDatabaseTables = {
     patient_id: string
     content_id: string
     progress_percent: number
+    last_position_seconds: number
     completed_at: string | null
     updated_at: string
   }>

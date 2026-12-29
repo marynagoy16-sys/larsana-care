@@ -6,10 +6,14 @@ import { Form } from '@/components/ui/form'
 import { FormActions } from '@/components/crud/FormActions'
 import { useCrudMutation } from '@/hooks/useCrudMutation'
 import { sanitizeRichText } from '@/lib/sanitize'
+import {
+  buildYouTubeWatchUrl,
+  extractYouTubeVideoId,
+  normalizeAcademyStoragePath,
+} from '@/lib/youtube'
 import { lessonFormSchema, type LessonFormValues } from '@/schemas/academy'
 import { academyAdminKeys, createLesson, updateLesson } from '@/services/academyAdmin'
-import type { AcademyLesson } from '@/types/academy'
-import type { ExerciseStep } from '@/types/academy'
+import type { AcademyLesson, AcademyVideoProvider, ExerciseStep } from '@/types/academy'
 import { AcademyContentFormFields } from './AcademyContentFormFields'
 import type { QuizQuestionForm } from './QuizQuestionsEditor'
 
@@ -53,9 +57,11 @@ export function LessonFormModal({ open, onOpenChange, moduleId, courseId, lesson
       slug: '',
       title: '',
       description: '',
-      content_type: 'richtext',
+      content_type: 'video',
       content: '',
       storage_path: null,
+      video_provider: 'youtube',
+      youtube_url: '',
       duration_seconds: null,
       sort_order: 0,
       is_published: false,
@@ -66,13 +72,25 @@ export function LessonFormModal({ open, onOpenChange, moduleId, courseId, lesson
 
   useEffect(() => {
     if (open && lesson) {
+      const initialProvider: AcademyVideoProvider =
+        lesson.content_type === 'video'
+          ? lesson.video_provider === 'youtube' || !lesson.storage_path
+            ? 'youtube'
+            : 'storage'
+          : 'storage'
+
       form.reset({
         slug: lesson.slug,
         title: lesson.title,
         description: lesson.description ?? '',
         content_type: lesson.content_type,
         content: lesson.content ?? '',
-        storage_path: lesson.storage_path,
+        storage_path: normalizeAcademyStoragePath(lesson.storage_path),
+        video_provider: initialProvider,
+        youtube_url:
+          lesson.video_provider === 'youtube' && lesson.video_external_id
+            ? buildYouTubeWatchUrl(lesson.video_external_id)
+            : '',
         duration_seconds: lesson.duration_seconds,
         sort_order: lesson.sort_order,
         is_published: lesson.is_published,
@@ -85,9 +103,11 @@ export function LessonFormModal({ open, onOpenChange, moduleId, courseId, lesson
         slug: '',
         title: '',
         description: '',
-        content_type: 'richtext',
+        content_type: 'video',
         content: '',
         storage_path: null,
+        video_provider: 'youtube',
+        youtube_url: '',
         duration_seconds: null,
         sort_order: 0,
         is_published: false,
@@ -103,13 +123,34 @@ export function LessonFormModal({ open, onOpenChange, moduleId, courseId, lesson
       const metadata: Record<string, unknown> = {}
       if (values.content_type === 'exercise_steps') metadata.steps = steps
       if (values.content_type === 'quiz') metadata.questions = questions
+
+      let videoProvider: AcademyVideoProvider = 'storage'
+      let videoExternalId: string | null = null
+      let storagePath: string | null = null
+
+      if (values.content_type === 'video') {
+        if (values.video_provider === 'youtube') {
+          const parsedId = extractYouTubeVideoId(values.youtube_url)
+          if (parsedId) {
+            videoProvider = 'youtube'
+            videoExternalId = parsedId
+          }
+        } else {
+          storagePath = normalizeAcademyStoragePath(values.storage_path)
+        }
+      } else if (values.content_type === 'pdf' || values.content_type === 'ebook') {
+        storagePath = normalizeAcademyStoragePath(values.storage_path)
+      }
+
       const payload = {
         slug: values.slug,
         title: values.title,
         description: values.description,
         content_type: values.content_type,
         content: values.content_type === 'richtext' && values.content ? sanitizeRichText(values.content) : values.content,
-        storage_path: values.storage_path,
+        storage_path: storagePath,
+        video_provider: videoProvider,
+        video_external_id: videoExternalId,
         duration_seconds: values.duration_seconds,
         sort_order: values.sort_order,
         is_published: values.is_published,
@@ -117,7 +158,7 @@ export function LessonFormModal({ open, onOpenChange, moduleId, courseId, lesson
       }
       return isEdit ? updateLesson(lesson!.id, payload) : createLesson({ ...payload, module_id: moduleId })
     },
-    queryKey: academyAdminKeys.lessons(moduleId || 'none'),
+    queryKey: academyAdminKeys.all,
     successMessage: isEdit ? 'Aula atualizada' : 'Aula criada',
     onSuccess: () => {
       form.reset()
@@ -145,6 +186,7 @@ export function LessonFormModal({ open, onOpenChange, moduleId, courseId, lesson
               onStepsChange={setSteps}
               questions={questions}
               onQuestionsChange={setQuestions}
+              initialVideoExternalId={lesson?.video_external_id ?? null}
             />
           </div>
           <div className="shrink-0 border-t border-border pt-4 mt-4">

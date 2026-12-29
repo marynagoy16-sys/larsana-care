@@ -46,6 +46,7 @@ export type Database = {
           issued_at: string
           storage_path: string | null
         }
+        ComputedFields: never
         Insert: {
           enrollment_id: string
           id?: string
@@ -77,12 +78,14 @@ export type Database = {
           id: string
           is_mandatory: boolean
           is_published: boolean
+          points_award: number
           profession: Database["public"]["Enums"]["profession_type"] | null
           slug: string
           sort_order: number
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audience?: Database["public"]["Enums"]["academy_audience"]
           created_at?: string
@@ -91,6 +94,7 @@ export type Database = {
           id?: string
           is_mandatory?: boolean
           is_published?: boolean
+          points_award?: number
           profession?: Database["public"]["Enums"]["profession_type"] | null
           slug: string
           sort_order?: number
@@ -105,6 +109,7 @@ export type Database = {
           id?: string
           is_mandatory?: boolean
           is_published?: boolean
+          points_award?: number
           profession?: Database["public"]["Enums"]["profession_type"] | null
           slug?: string
           sort_order?: number
@@ -122,6 +127,7 @@ export type Database = {
           professional_id: string
           status: Database["public"]["Enums"]["academy_enrollment_status"]
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           course_id: string
@@ -153,6 +159,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "academy_enrollments_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       academy_gate_rules: {
@@ -170,6 +183,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           block_message?: string | null
           course_id?: string | null
@@ -213,6 +227,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "academy_gate_rules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       academy_gate_rules_log: {
@@ -221,10 +242,11 @@ export type Database = {
           changed_by: string | null
           gate_target: Database["public"]["Enums"]["academy_gate_target"] | null
           id: string
-          new_config: Json
+          new_config: NonNullable<Json>
           preset: Database["public"]["Enums"]["academy_gate_preset"] | null
           previous_config: Json | null
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -232,7 +254,7 @@ export type Database = {
             | Database["public"]["Enums"]["academy_gate_target"]
             | null
           id?: string
-          new_config: Json
+          new_config: NonNullable<Json>
           preset?: Database["public"]["Enums"]["academy_gate_preset"] | null
           previous_config?: Json | null
         }
@@ -243,7 +265,7 @@ export type Database = {
             | Database["public"]["Enums"]["academy_gate_target"]
             | null
           id?: string
-          new_config?: Json
+          new_config?: NonNullable<Json>
           preset?: Database["public"]["Enums"]["academy_gate_preset"] | null
           previous_config?: Json | null
         }
@@ -253,6 +275,13 @@ export type Database = {
             columns: ["changed_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_gate_rules_log_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -266,6 +295,7 @@ export type Database = {
           storage_path: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -302,6 +332,7 @@ export type Database = {
           progress_percent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           enrollment_id: string
@@ -346,14 +377,17 @@ export type Database = {
           duration_seconds: number | null
           id: string
           is_published: boolean
-          metadata: Json
+          metadata: NonNullable<Json>
           module_id: string
           slug: string
           sort_order: number
           storage_path: string | null
           title: string
           updated_at: string
+          video_external_id: string | null
+          video_provider: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           content_type?: Database["public"]["Enums"]["academy_content_type"]
@@ -362,13 +396,15 @@ export type Database = {
           duration_seconds?: number | null
           id?: string
           is_published?: boolean
-          metadata?: Json
+          metadata?: NonNullable<Json>
           module_id: string
           slug: string
           sort_order?: number
           storage_path?: string | null
           title: string
           updated_at?: string
+          video_external_id?: string | null
+          video_provider?: string
         }
         Update: {
           content?: string | null
@@ -378,13 +414,15 @@ export type Database = {
           duration_seconds?: number | null
           id?: string
           is_published?: boolean
-          metadata?: Json
+          metadata?: NonNullable<Json>
           module_id?: string
           slug?: string
           sort_order?: number
           storage_path?: string | null
           title?: string
           updated_at?: string
+          video_external_id?: string | null
+          video_provider?: string
         }
         Relationships: [
           {
@@ -406,6 +444,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           course_id: string
@@ -443,6 +482,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           academy_enabled?: boolean
           active_preset?: Database["public"]["Enums"]["academy_gate_preset"]
@@ -467,11 +507,18 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "academy_platform_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       academy_quiz_responses: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           id: string
           lesson_id: string
           passed: boolean
@@ -479,8 +526,9 @@ export type Database = {
           score: number | null
           submitted_at: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           id?: string
           lesson_id: string
           passed?: boolean
@@ -489,7 +537,7 @@ export type Database = {
           submitted_at?: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           id?: string
           lesson_id?: string
           passed?: boolean
@@ -512,7 +560,60 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "academy_quiz_responses_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      account_deletion_requests: {
+        Row: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          created_at: string
+          id: string
+          processed_at: string | null
+          processing_notes: string | null
+          processing_outcome: string | null
+          requested_at: string
+          scheduled_deletion_at: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          processing_notes?: string | null
+          processing_outcome?: string | null
+          requested_at?: string
+          scheduled_deletion_at: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          processing_notes?: string | null
+          processing_outcome?: string | null
+          requested_at?: string
+          scheduled_deletion_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       asaas_customers: {
         Row: {
@@ -521,6 +622,7 @@ export type Database = {
           id: string
           patient_id: string
         }
+        ComputedFields: never
         Insert: {
           asaas_customer_id: string
           created_at?: string
@@ -560,6 +662,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           assessment_id: string
           created_at?: string
@@ -593,6 +696,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "assessment_attachments_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       assessment_charges: {
@@ -604,6 +714,7 @@ export type Database = {
           due_days: number
           id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           assessment_id: string
@@ -670,6 +781,7 @@ export type Database = {
           transferred_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           applied_percent?: number | null
@@ -724,7 +836,7 @@ export type Database = {
           {
             foreignKeyName: "assessment_pp_repasses_assessment_id_fkey"
             columns: ["assessment_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "initial_assessments"
             referencedColumns: ["id"]
           },
@@ -750,10 +862,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "assessment_pp_repasses_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles_pp"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "assessment_pp_repasses_demand_id_fkey"
             columns: ["demand_id"]
             isOneToOne: false
             referencedRelation: "demands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_pp_repasses_invoice_validated_by_fkey"
+            columns: ["invoice_validated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_pp_repasses_invoice_validated_by_fkey"
+            columns: ["invoice_validated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -764,10 +897,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "assessment_pp_repasses_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "assessment_pp_repasses_professional_id_fkey"
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_pp_repasses_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
         ]
@@ -782,6 +929,7 @@ export type Database = {
           notes: string | null
           to_status: Database["public"]["Enums"]["assessment_status"]
         }
+        ComputedFields: never
         Insert: {
           assessment_id: string
           changed_at?: string
@@ -815,6 +963,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "assessment_status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       attendance_sheets: {
@@ -829,6 +984,7 @@ export type Database = {
           validated_at: string | null
           validated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cycle_id: string
@@ -888,6 +1044,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "attendance_sheets_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "attendance_sheets_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
@@ -899,6 +1062,13 @@ export type Database = {
             columns: ["validated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_sheets_validated_by_fkey"
+            columns: ["validated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -915,6 +1085,7 @@ export type Database = {
           new_values: Json | null
           old_values: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
@@ -945,6 +1116,59 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "audit_logs_actor_user_id_fkey"
+            columns: ["actor_user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bulk_import_runs: {
+        Row: {
+          created_at: string
+          created_count: number
+          error_count: number
+          id: string
+          import_kind: string
+          row_count: number
+          started_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_count?: number
+          error_count?: number
+          id?: string
+          import_kind: string
+          row_count?: number
+          started_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_count?: number
+          error_count?: number
+          id?: string
+          import_kind?: string
+          row_count?: number
+          started_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bulk_import_runs_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bulk_import_runs_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       cardiorrespiratory_habilitation_log: {
@@ -959,6 +1183,7 @@ export type Database = {
           professional_id: string
           to_status: Database["public"]["Enums"]["cardiorrespiratory_habilitation_status"]
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           changed_by?: string | null
@@ -990,10 +1215,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "cardiorrespiratory_habilitation_log_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "cardiorrespiratory_habilitation_log_professional_id_fkey"
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cardiorrespiratory_habilitation_log_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
         ]
@@ -1023,6 +1262,7 @@ export type Database = {
           total_amount_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_pause_id?: string | null
           assigned_professional_id: string
@@ -1087,6 +1327,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "care_cycles_assigned_professional_id_fkey"
+            columns: ["assigned_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "care_cycles_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
@@ -1116,6 +1363,119 @@ export type Database = {
           },
         ]
       }
+      care_handovers: {
+        Row: {
+          created_at: string
+          cycle_id: string
+          demand_id: string | null
+          from_professional_id: string | null
+          id: string
+          initiated_by_role: string
+          initiated_by_user: string | null
+          patient_id: string
+          reason_code: string
+          reason_text: string | null
+          resolved_at: string | null
+          status: string
+          to_professional_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cycle_id: string
+          demand_id?: string | null
+          from_professional_id?: string | null
+          id?: string
+          initiated_by_role: string
+          initiated_by_user?: string | null
+          patient_id: string
+          reason_code: string
+          reason_text?: string | null
+          resolved_at?: string | null
+          status?: string
+          to_professional_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          cycle_id?: string
+          demand_id?: string | null
+          from_professional_id?: string | null
+          id?: string
+          initiated_by_role?: string
+          initiated_by_user?: string | null
+          patient_id?: string
+          reason_code?: string
+          reason_text?: string | null
+          resolved_at?: string | null
+          status?: string
+          to_professional_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_handovers_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_demand_id_fkey"
+            columns: ["demand_id"]
+            isOneToOne: false
+            referencedRelation: "demands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_from_professional_id_fkey"
+            columns: ["from_professional_id"]
+            isOneToOne: false
+            referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_from_professional_id_fkey"
+            columns: ["from_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_to_professional_id_fkey"
+            columns: ["to_professional_id"]
+            isOneToOne: false
+            referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_to_professional_id_fkey"
+            columns: ["to_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       care_sessions: {
         Row: {
           check_in_at: string | null
@@ -1134,9 +1494,11 @@ export type Database = {
           professional_id: string
           scheduled_at: string | null
           session_number: number
+          session_reminder_chat_sent_at: string | null
           status: Database["public"]["Enums"]["session_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           check_in_at?: string | null
           check_out_at?: string | null
@@ -1154,6 +1516,7 @@ export type Database = {
           professional_id: string
           scheduled_at?: string | null
           session_number: number
+          session_reminder_chat_sent_at?: string | null
           status?: Database["public"]["Enums"]["session_status"]
           updated_at?: string
         }
@@ -1174,6 +1537,7 @@ export type Database = {
           professional_id?: string
           scheduled_at?: string | null
           session_number?: number
+          session_reminder_chat_sent_at?: string | null
           status?: Database["public"]["Enums"]["session_status"]
           updated_at?: string
         }
@@ -1200,10 +1564,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "care_sessions_presence_confirmed_by_fkey"
+            columns: ["presence_confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "care_sessions_professional_id_fkey"
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_sessions_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
         ]
@@ -1233,7 +1611,9 @@ export type Database = {
           pix_qr_code: string | null
           receipt_storage_path: string | null
           updated_at: string
+          wiapy_payment_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           asaas_payment_id?: string | null
@@ -1258,6 +1638,7 @@ export type Database = {
           pix_qr_code?: string | null
           receipt_storage_path?: string | null
           updated_at?: string
+          wiapy_payment_id?: string | null
         }
         Update: {
           amount_cents?: number
@@ -1283,6 +1664,7 @@ export type Database = {
           pix_qr_code?: string | null
           receipt_storage_path?: string | null
           updated_at?: string
+          wiapy_payment_id?: string | null
         }
         Relationships: [
           {
@@ -1338,6 +1720,7 @@ export type Database = {
           sp_municipality_id: string | null
           state: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1381,6 +1764,7 @@ export type Database = {
           pp_percent: number
           version_id: string
         }
+        ComputedFields: never
         Insert: {
           bonus_pp_percent?: number
           created_at?: string
@@ -1417,6 +1801,7 @@ export type Database = {
           profession: Database["public"]["Enums"]["profession_type"]
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1444,6 +1829,7 @@ export type Database = {
           title: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           annex_i_template?: string | null
           content_template?: string | null
@@ -1481,6 +1867,7 @@ export type Database = {
           template_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -1518,10 +1905,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "contracts_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "contracts_professional_id_fkey"
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -1545,6 +1946,7 @@ export type Database = {
           professional_id: string
           to_status: Database["public"]["Enums"]["credentialing_status"]
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -1576,10 +1978,172 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "credentialing_workflow_log_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "credentialing_workflow_log_professional_id_fkey"
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credentialing_workflow_log_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cycle_intermediation_invoices: {
+        Row: {
+          amount_cents: number
+          closure_id: string | null
+          created_at: string
+          cycle_id: string
+          id: string
+          patient_document: string | null
+          receipt_path: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number
+          closure_id?: string | null
+          created_at?: string
+          cycle_id: string
+          id?: string
+          patient_document?: string | null
+          receipt_path?: string | null
+          status?: string
+        }
+        Update: {
+          amount_cents?: number
+          closure_id?: string | null
+          created_at?: string
+          cycle_id?: string
+          id?: string
+          patient_document?: string | null
+          receipt_path?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cycle_intermediation_invoices_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "care_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_intermediation_invoices_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "care_cycles_pp"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cycle_legal_acceptances: {
+        Row: {
+          accepted_at: string
+          accepted_by: string
+          cycle_id: string
+          discount_cents: number | null
+          id: string
+          ip_address: unknown
+          patient_id: string
+          payment_terms: string | null
+          session_count: number | null
+          term_id: string
+          total_cents: number | null
+          unit_price_cents: number | null
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          accepted_by: string
+          cycle_id: string
+          discount_cents?: number | null
+          id?: string
+          ip_address?: unknown
+          patient_id: string
+          payment_terms?: string | null
+          session_count?: number | null
+          term_id: string
+          total_cents?: number | null
+          unit_price_cents?: number | null
+          user_agent?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          accepted_by?: string
+          cycle_id?: string
+          discount_cents?: number | null
+          id?: string
+          ip_address?: unknown
+          patient_id?: string
+          payment_terms?: string | null
+          session_count?: number | null
+          term_id?: string
+          total_cents?: number | null
+          unit_price_cents?: number | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cycle_legal_acceptances_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_legal_acceptances_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_legal_acceptances_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_legal_acceptances_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_legal_acceptances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_legal_acceptances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cycle_legal_acceptances_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "legal_terms"
             referencedColumns: ["id"]
           },
         ]
@@ -1591,16 +2155,17 @@ export type Database = {
           generated_at: string
           generated_by: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           reference_month: string
         }
+        ComputedFields: never
         Insert: {
           file_name?: string | null
           file_path?: string | null
           generated_at?: string
           generated_by?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           reference_month: string
         }
         Update: {
@@ -1609,7 +2174,7 @@ export type Database = {
           generated_at?: string
           generated_by?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           reference_month?: string
         }
         Relationships: [
@@ -1618,6 +2183,99 @@ export type Database = {
             columns: ["generated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deluma_exports_generated_by_fkey"
+            columns: ["generated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      demand_commercial_snapshots: {
+        Row: {
+          accepted_at: string
+          accepted_by: string
+          base_amount_cents: number | null
+          demand_id: string
+          id: string
+          ip_address: unknown
+          patente: string | null
+          professional_id: string
+          repasse_pct: number | null
+          term_id: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          accepted_by: string
+          base_amount_cents?: number | null
+          demand_id: string
+          id?: string
+          ip_address?: unknown
+          patente?: string | null
+          professional_id: string
+          repasse_pct?: number | null
+          term_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          accepted_by?: string
+          base_amount_cents?: number | null
+          demand_id?: string
+          id?: string
+          ip_address?: unknown
+          patente?: string | null
+          professional_id?: string
+          repasse_pct?: number | null
+          term_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demand_commercial_snapshots_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_commercial_snapshots_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_commercial_snapshots_demand_id_fkey"
+            columns: ["demand_id"]
+            isOneToOne: false
+            referencedRelation: "demands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_commercial_snapshots_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_commercial_snapshots_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demand_commercial_snapshots_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "legal_terms"
             referencedColumns: ["id"]
           },
         ]
@@ -1631,6 +2289,7 @@ export type Database = {
           responded_at: string
           response: Database["public"]["Enums"]["demand_response_type"]
         }
+        ComputedFields: never
         Insert: {
           decline_reason?: string | null
           demand_id: string
@@ -1662,6 +2321,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "demand_responses_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       demands: {
@@ -1669,6 +2335,7 @@ export type Database = {
           address_id: string | null
           assigned_professional_id: string | null
           created_at: string
+          cycle_id: string | null
           demand_type: Database["public"]["Enums"]["demand_type"]
           id: string
           notes: string | null
@@ -1676,16 +2343,20 @@ export type Database = {
           region_id: string | null
           request_source: Database["public"]["Enums"]["demand_request_source"]
           required_profession: Database["public"]["Enums"]["profession_type"]
+          reschedule_request_id: string | null
+          session_id: string | null
           status: Database["public"]["Enums"]["demand_status"]
           technical_category:
             | Database["public"]["Enums"]["pp_technical_category"]
             | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_id?: string | null
           assigned_professional_id?: string | null
           created_at?: string
+          cycle_id?: string | null
           demand_type?: Database["public"]["Enums"]["demand_type"]
           id?: string
           notes?: string | null
@@ -1693,6 +2364,8 @@ export type Database = {
           region_id?: string | null
           request_source?: Database["public"]["Enums"]["demand_request_source"]
           required_profession?: Database["public"]["Enums"]["profession_type"]
+          reschedule_request_id?: string | null
+          session_id?: string | null
           status?: Database["public"]["Enums"]["demand_status"]
           technical_category?:
             | Database["public"]["Enums"]["pp_technical_category"]
@@ -1703,6 +2376,7 @@ export type Database = {
           address_id?: string | null
           assigned_professional_id?: string | null
           created_at?: string
+          cycle_id?: string | null
           demand_type?: Database["public"]["Enums"]["demand_type"]
           id?: string
           notes?: string | null
@@ -1710,6 +2384,8 @@ export type Database = {
           region_id?: string | null
           request_source?: Database["public"]["Enums"]["demand_request_source"]
           required_profession?: Database["public"]["Enums"]["profession_type"]
+          reschedule_request_id?: string | null
+          session_id?: string | null
           status?: Database["public"]["Enums"]["demand_status"]
           technical_category?:
             | Database["public"]["Enums"]["pp_technical_category"]
@@ -1729,6 +2405,27 @@ export type Database = {
             columns: ["assigned_professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_professional_id_fkey"
+            columns: ["assigned_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "care_cycles_pp"
             referencedColumns: ["id"]
           },
           {
@@ -1752,6 +2449,20 @@ export type Database = {
             referencedRelation: "regions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "demands_reschedule_request_id_fkey"
+            columns: ["reschedule_request_id"]
+            isOneToOne: false
+            referencedRelation: "session_reschedule_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "care_sessions"
+            referencedColumns: ["id"]
+          },
         ]
       }
       digital_acceptances: {
@@ -1759,6 +2470,10 @@ export type Database = {
           accepted_at: string
           acceptor_role: Database["public"]["Enums"]["user_role"]
           acceptor_user_id: string
+          context_id: string | null
+          context_type:
+            | Database["public"]["Enums"]["legal_acceptance_context"]
+            | null
           id: string
           ip_address: unknown
           patient_id: string | null
@@ -1766,10 +2481,15 @@ export type Database = {
           term_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           acceptor_role: Database["public"]["Enums"]["user_role"]
           acceptor_user_id: string
+          context_id?: string | null
+          context_type?:
+            | Database["public"]["Enums"]["legal_acceptance_context"]
+            | null
           id?: string
           ip_address?: unknown
           patient_id?: string | null
@@ -1781,6 +2501,10 @@ export type Database = {
           accepted_at?: string
           acceptor_role?: Database["public"]["Enums"]["user_role"]
           acceptor_user_id?: string
+          context_id?: string | null
+          context_type?:
+            | Database["public"]["Enums"]["legal_acceptance_context"]
+            | null
           id?: string
           ip_address?: unknown
           patient_id?: string | null
@@ -1794,6 +2518,13 @@ export type Database = {
             columns: ["acceptor_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_acceptances_acceptor_user_id_fkey"
+            columns: ["acceptor_user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1815,6 +2546,13 @@ export type Database = {
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_acceptances_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -1844,8 +2582,9 @@ export type Database = {
           remaining_amount_cents: number
           sessions_completed: number
           sessions_contracted: number
-          snapshot: Json
+          snapshot: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           completed_amount_cents: number
           created_at?: string
@@ -1863,7 +2602,7 @@ export type Database = {
           remaining_amount_cents: number
           sessions_completed: number
           sessions_contracted: number
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
         }
         Update: {
           completed_amount_cents?: number
@@ -1882,7 +2621,7 @@ export type Database = {
           remaining_amount_cents?: number
           sessions_completed?: number
           sessions_contracted?: number
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1890,6 +2629,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_closures_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1916,8 +2662,9 @@ export type Database = {
           cycle_id: string
           entry_type: Database["public"]["Enums"]["financial_ledger_entry_type"]
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           closure_id?: string | null
@@ -1925,7 +2672,7 @@ export type Database = {
           cycle_id: string
           entry_type: Database["public"]["Enums"]["financial_ledger_entry_type"]
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
         }
         Update: {
           amount_cents?: number
@@ -1934,7 +2681,7 @@ export type Database = {
           cycle_id?: string
           entry_type?: Database["public"]["Enums"]["financial_ledger_entry_type"]
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1967,6 +2714,7 @@ export type Database = {
           larsana_percent: number
           version_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2007,7 +2755,7 @@ export type Database = {
           patient_level_change_reason: string | null
           patient_occupation: string | null
           primary_diagnosis: string
-          prior_conditions: Json
+          prior_conditions: NonNullable<Json>
           proposal_sent_at: string | null
           proposed_patient_level: Database["public"]["Enums"]["patient_level"]
           proposed_session_count: number
@@ -2021,9 +2769,10 @@ export type Database = {
           status: Database["public"]["Enums"]["assessment_status"]
           suggested_patient_level: Database["public"]["Enums"]["patient_level"]
           suggested_weekly_frequency: number | null
-          surgeries: Json
+          surgeries: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_weekly_frequency?: number | null
           clinical_content?: string | null
@@ -2043,7 +2792,7 @@ export type Database = {
           patient_level_change_reason?: string | null
           patient_occupation?: string | null
           primary_diagnosis: string
-          prior_conditions?: Json
+          prior_conditions?: NonNullable<Json>
           proposal_sent_at?: string | null
           proposed_patient_level: Database["public"]["Enums"]["patient_level"]
           proposed_session_count: number
@@ -2057,7 +2806,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["assessment_status"]
           suggested_patient_level: Database["public"]["Enums"]["patient_level"]
           suggested_weekly_frequency?: number | null
-          surgeries?: Json
+          surgeries?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -2079,7 +2828,7 @@ export type Database = {
           patient_level_change_reason?: string | null
           patient_occupation?: string | null
           primary_diagnosis?: string
-          prior_conditions?: Json
+          prior_conditions?: NonNullable<Json>
           proposal_sent_at?: string | null
           proposed_patient_level?: Database["public"]["Enums"]["patient_level"]
           proposed_session_count?: number
@@ -2093,7 +2842,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["assessment_status"]
           suggested_patient_level?: Database["public"]["Enums"]["patient_level"]
           suggested_weekly_frequency?: number | null
-          surgeries?: Json
+          surgeries?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -2102,6 +2851,13 @@ export type Database = {
             columns: ["evaluator_professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "initial_assessments_evaluator_professional_id_fkey"
+            columns: ["evaluator_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -2125,6 +2881,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "initial_assessments_responded_by_user_id_fkey"
+            columns: ["responded_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       internal_expenses: {
@@ -2137,6 +2900,7 @@ export type Database = {
           notes: string | null
           reference_month: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -2163,10 +2927,18 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "internal_expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       larsanapill_categories: {
         Row: {
+          catalog_status: string
           code: string
           created_at: string
           description: string | null
@@ -2176,7 +2948,9 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
+          catalog_status?: string
           code: string
           created_at?: string
           description?: string | null
@@ -2187,6 +2961,7 @@ export type Database = {
           title: string
         }
         Update: {
+          catalog_status?: string
           code?: string
           created_at?: string
           description?: string | null
@@ -2198,19 +2973,127 @@ export type Database = {
         }
         Relationships: []
       }
+      larsanapill_challenge_enrollments: {
+        Row: {
+          created_at: string
+          experience_type: string
+          id: string
+          patient_id: string
+          plan_id: string
+          started_at: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          experience_type?: string
+          id?: string
+          patient_id: string
+          plan_id: string
+          started_at?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          experience_type?: string
+          id?: string
+          patient_id?: string
+          plan_id?: string
+          started_at?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "larsanapill_challenge_enrollments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "larsanapill_challenge_enrollments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "larsanapill_challenge_enrollments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_weekly_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      larsanapill_challenge_events: {
+        Row: {
+          content_id: string | null
+          created_at: string
+          day_index: number | null
+          enrollment_id: string
+          event_type: string
+          id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          content_id?: string | null
+          created_at?: string
+          day_index?: number | null
+          enrollment_id: string
+          event_type: string
+          id?: string
+          payload?: NonNullable<Json>
+        }
+        Update: {
+          content_id?: string | null
+          created_at?: string
+          day_index?: number | null
+          enrollment_id?: string
+          event_type?: string
+          id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "larsanapill_challenge_events_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_contents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "larsanapill_challenge_events_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_challenge_enrollments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       larsanapill_content_progress: {
         Row: {
           completed_at: string | null
           content_id: string
           id: string
+          last_position_seconds: number
           patient_id: string
           progress_percent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           content_id: string
           id?: string
+          last_position_seconds?: number
           patient_id: string
           progress_percent?: number
           updated_at?: string
@@ -2219,6 +3102,7 @@ export type Database = {
           completed_at?: string | null
           content_id?: string
           id?: string
+          last_position_seconds?: number
           patient_id?: string
           progress_percent?: number
           updated_at?: string
@@ -2257,13 +3141,16 @@ export type Database = {
           duration_seconds: number | null
           id: string
           is_published: boolean
-          metadata: Json
+          metadata: NonNullable<Json>
           slug: string
           sort_order: number
           storage_path: string | null
           title: string
           updated_at: string
+          video_external_id: string | null
+          video_provider: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           content?: string | null
@@ -2273,12 +3160,14 @@ export type Database = {
           duration_seconds?: number | null
           id?: string
           is_published?: boolean
-          metadata?: Json
+          metadata?: NonNullable<Json>
           slug: string
           sort_order?: number
           storage_path?: string | null
           title: string
           updated_at?: string
+          video_external_id?: string | null
+          video_provider?: string
         }
         Update: {
           category_id?: string
@@ -2289,12 +3178,14 @@ export type Database = {
           duration_seconds?: number | null
           id?: string
           is_published?: boolean
-          metadata?: Json
+          metadata?: NonNullable<Json>
           slug?: string
           sort_order?: number
           storage_path?: string | null
           title?: string
           updated_at?: string
+          video_external_id?: string | null
+          video_provider?: string
         }
         Relationships: [
           {
@@ -2309,24 +3200,31 @@ export type Database = {
       larsanapill_plan_progress: {
         Row: {
           completed_at: string
+          completion_proof: string | null
           day_index: number
           id: string
           patient_id: string
           plan_id: string
+          selfie_post_id: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
+          completion_proof?: string | null
           day_index: number
           id?: string
           patient_id: string
           plan_id: string
+          selfie_post_id?: string | null
         }
         Update: {
           completed_at?: string
+          completion_proof?: string | null
           day_index?: number
           id?: string
           patient_id?: string
           plan_id?: string
+          selfie_post_id?: string | null
         }
         Relationships: [
           {
@@ -2362,6 +3260,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           content_id?: string | null
           day_index: number
@@ -2399,25 +3298,28 @@ export type Database = {
       }
       larsanapill_weekly_plans: {
         Row: {
+          catalog_status: string
           code: string
           created_at: string
           description: string | null
           id: string
           is_published: boolean
-          metadata: Json
+          metadata: NonNullable<Json>
           minutes_per_session: number
           sessions_per_week: number
           slug: string
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
+          catalog_status?: string
           code: string
           created_at?: string
           description?: string | null
           id?: string
           is_published?: boolean
-          metadata?: Json
+          metadata?: NonNullable<Json>
           minutes_per_session?: number
           sessions_per_week?: number
           slug: string
@@ -2425,12 +3327,13 @@ export type Database = {
           title: string
         }
         Update: {
+          catalog_status?: string
           code?: string
           created_at?: string
           description?: string | null
           id?: string
           is_published?: boolean
-          metadata?: Json
+          metadata?: NonNullable<Json>
           minutes_per_session?: number
           sessions_per_week?: number
           slug?: string
@@ -2441,7 +3344,7 @@ export type Database = {
       }
       legal_terms: {
         Row: {
-          acceptance_mode: Database["public"]["Enums"]["legal_acceptance_mode"] | null
+          acceptance_mode: Database["public"]["Enums"]["legal_acceptance_mode"]
           content: string | null
           created_at: string
           effective_at: string | null
@@ -2450,14 +3353,15 @@ export type Database = {
           profile: Database["public"]["Enums"]["legal_term_profile"] | null
           published_at: string
           requires_reaccept: boolean
-          status: Database["public"]["Enums"]["legal_term_status"] | null
+          status: Database["public"]["Enums"]["legal_term_status"]
           storage_path: string | null
           term_type: Database["public"]["Enums"]["legal_term_type"]
           title: string
           version: string
         }
+        ComputedFields: never
         Insert: {
-          acceptance_mode?: Database["public"]["Enums"]["legal_acceptance_mode"] | null
+          acceptance_mode?: Database["public"]["Enums"]["legal_acceptance_mode"]
           content?: string | null
           created_at?: string
           effective_at?: string | null
@@ -2466,14 +3370,14 @@ export type Database = {
           profile?: Database["public"]["Enums"]["legal_term_profile"] | null
           published_at?: string
           requires_reaccept?: boolean
-          status?: Database["public"]["Enums"]["legal_term_status"] | null
+          status?: Database["public"]["Enums"]["legal_term_status"]
           storage_path?: string | null
           term_type: Database["public"]["Enums"]["legal_term_type"]
           title: string
           version: string
         }
         Update: {
-          acceptance_mode?: Database["public"]["Enums"]["legal_acceptance_mode"] | null
+          acceptance_mode?: Database["public"]["Enums"]["legal_acceptance_mode"]
           content?: string | null
           created_at?: string
           effective_at?: string | null
@@ -2482,7 +3386,7 @@ export type Database = {
           profile?: Database["public"]["Enums"]["legal_term_profile"] | null
           published_at?: string
           requires_reaccept?: boolean
-          status?: Database["public"]["Enums"]["legal_term_status"] | null
+          status?: Database["public"]["Enums"]["legal_term_status"]
           storage_path?: string | null
           term_type?: Database["public"]["Enums"]["legal_term_type"]
           title?: string
@@ -2501,6 +3405,7 @@ export type Database = {
           status: Database["public"]["Enums"]["lgpd_request_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string | null
@@ -2529,6 +3434,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "lgpd_requests_requester_user_id_fkey"
+            columns: ["requester_user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       medical_record_access_log: {
@@ -2538,6 +3450,7 @@ export type Database = {
           id: string
           medical_record_id: string
         }
+        ComputedFields: never
         Insert: {
           accessed_at?: string
           accessed_by: string
@@ -2559,6 +3472,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "medical_record_access_log_accessed_by_fkey"
+            columns: ["accessed_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "medical_record_access_log_medical_record_id_fkey"
             columns: ["medical_record_id"]
             isOneToOne: false
@@ -2576,6 +3496,7 @@ export type Database = {
           medical_record_id: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           attachment_type?: string | null
           created_at?: string
@@ -2610,6 +3531,7 @@ export type Database = {
           id: string
           medical_record_id: string
         }
+        ComputedFields: never
         Insert: {
           content_richtext?: string | null
           edited_at?: string
@@ -2630,6 +3552,13 @@ export type Database = {
             columns: ["edited_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medical_record_versions_edited_by_fkey"
+            columns: ["edited_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2658,6 +3587,7 @@ export type Database = {
           session_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alert_24h_at?: string | null
           alert_24h_triggered?: boolean
@@ -2727,6 +3657,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "medical_records_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "medical_records_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
@@ -2743,6 +3680,7 @@ export type Database = {
           name: string
           sp_neighborhood_id: string | null
         }
+        ComputedFields: never
         Insert: {
           city_id: string
           created_at?: string
@@ -2779,17 +3717,18 @@ export type Database = {
           body: string | null
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           read_at: string | null
           title: string
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           read_at?: string | null
           title: string
           type?: Database["public"]["Enums"]["notification_type"]
@@ -2799,7 +3738,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           read_at?: string | null
           title?: string
           type?: Database["public"]["Enums"]["notification_type"]
@@ -2811,6 +3750,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2828,6 +3774,7 @@ export type Database = {
           session_id: string | null
           submitted_at: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           cycle_id: string
@@ -2875,6 +3822,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "nps_surveys_rater_user_id_fkey"
+            columns: ["rater_user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "nps_surveys_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
@@ -2896,6 +3850,7 @@ export type Database = {
           title: string
           triggered_at: string
         }
+        ComputedFields: never
         Insert: {
           alert_type: Database["public"]["Enums"]["alert_type"]
           entity_id: string
@@ -2928,11 +3883,19 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "operational_alerts_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       patient_addresses: {
         Row: {
           city_id: string | null
+          city_name: string | null
           complement: string | null
           created_at: string
           full_address: string
@@ -2944,11 +3907,14 @@ export type Database = {
           number: string | null
           patient_id: string
           postal_code: string | null
+          state_code: string | null
           street: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city_id?: string | null
+          city_name?: string | null
           complement?: string | null
           created_at?: string
           full_address: string
@@ -2960,11 +3926,13 @@ export type Database = {
           number?: string | null
           patient_id: string
           postal_code?: string | null
+          state_code?: string | null
           street?: string | null
           updated_at?: string
         }
         Update: {
           city_id?: string | null
+          city_name?: string | null
           complement?: string | null
           created_at?: string
           full_address?: string
@@ -2976,6 +3944,7 @@ export type Database = {
           number?: string | null
           patient_id?: string
           postal_code?: string | null
+          state_code?: string | null
           street?: string | null
           updated_at?: string
         }
@@ -3003,6 +3972,105 @@ export type Database = {
           },
         ]
       }
+      patient_chat_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          sender_role: string
+          template_code: string | null
+          thread_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          sender_role: string
+          template_code?: string | null
+          thread_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          sender_role?: string
+          template_code?: string | null
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_chat_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "patient_chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patient_chat_threads: {
+        Row: {
+          created_at: string
+          id: string
+          last_read_at: string | null
+          patient_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_read_at?: string | null
+          patient_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_read_at?: string | null
+          patient_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_chat_threads_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_chat_threads_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_chat_threads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_chat_threads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_documents: {
         Row: {
           created_at: string
@@ -3015,6 +4083,7 @@ export type Database = {
           uploaded_by: string | null
           visible_to_pp: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_type?: Database["public"]["Enums"]["patient_document_type"]
@@ -3059,6 +4128,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "patient_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       patient_receipts: {
@@ -3073,6 +4149,7 @@ export type Database = {
           storage_path: string | null
           template_id: string | null
         }
+        ComputedFields: never
         Insert: {
           charge_id: string
           cycle_id?: string | null
@@ -3133,6 +4210,82 @@ export type Database = {
           },
         ]
       }
+      patient_representation_links: {
+        Row: {
+          accepted_at: string
+          id: string
+          ip_address: unknown
+          kind: Database["public"]["Enums"]["patient_representation_kind"]
+          patient_id: string
+          profile_id: string
+          revoked_at: string | null
+          scope_description: string | null
+          term_id: string | null
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          id?: string
+          ip_address?: unknown
+          kind: Database["public"]["Enums"]["patient_representation_kind"]
+          patient_id: string
+          profile_id: string
+          revoked_at?: string | null
+          scope_description?: string | null
+          term_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          id?: string
+          ip_address?: unknown
+          kind?: Database["public"]["Enums"]["patient_representation_kind"]
+          patient_id?: string
+          profile_id?: string
+          revoked_at?: string | null
+          scope_description?: string | null
+          term_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_representation_links_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_representation_links_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_representation_links_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_representation_links_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_representation_links_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "legal_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_responsibles: {
         Row: {
           backup_phone: string | null
@@ -3147,6 +4300,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_phone?: string | null
           cpf?: string | null
@@ -3195,10 +4349,18 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "patient_responsibles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       patient_waitlist: {
         Row: {
+          city_name: string | null
           contacted_at: string | null
           created_at: string
           created_by_user_id: string | null
@@ -3206,10 +4368,13 @@ export type Database = {
           notes: string | null
           patient_id: string
           region_id: string | null
+          state_code: string | null
           status: Database["public"]["Enums"]["patient_waitlist_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          city_name?: string | null
           contacted_at?: string | null
           created_at?: string
           created_by_user_id?: string | null
@@ -3217,10 +4382,12 @@ export type Database = {
           notes?: string | null
           patient_id: string
           region_id?: string | null
+          state_code?: string | null
           status?: Database["public"]["Enums"]["patient_waitlist_status"]
           updated_at?: string
         }
         Update: {
+          city_name?: string | null
           contacted_at?: string | null
           created_at?: string
           created_by_user_id?: string | null
@@ -3228,6 +4395,7 @@ export type Database = {
           notes?: string | null
           patient_id?: string
           region_id?: string | null
+          state_code?: string | null
           status?: Database["public"]["Enums"]["patient_waitlist_status"]
           updated_at?: string
         }
@@ -3237,6 +4405,13 @@ export type Database = {
             columns: ["created_by_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_waitlist_created_by_user_id_fkey"
+            columns: ["created_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -3272,25 +4447,26 @@ export type Database = {
             | null
           birth_date: string | null
           birth_place: string | null
-          death_date: string | null
           care_status: Database["public"]["Enums"]["patient_care_status"]
           city_id: string | null
           clinical_summary: string | null
           cpf: string | null
           created_at: string
+          death_date: string | null
           diagnostic_hypothesis: string | null
           full_name: string
           gender: Database["public"]["Enums"]["patient_gender"] | null
           id: string
+          is_active: boolean
           is_data_complete: boolean
           is_valor_social: boolean
-          payment_timing: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at: string | null
           marital_status:
             | Database["public"]["Enums"]["patient_marital_status"]
             | null
           occupation: string | null
           patient_level: Database["public"]["Enums"]["patient_level"]
+          payment_timing: Database["public"]["Enums"]["cycle_payment_timing"]
           referral_source:
             | Database["public"]["Enums"]["patient_referral_source"]
             | null
@@ -3304,6 +4480,7 @@ export type Database = {
           valor_social_amount_cents: number | null
           valor_social_approved_by: string | null
         }
+        ComputedFields: never
         Insert: {
           allocated_professional_id?: string | null
           asaas_customer_id?: string | null
@@ -3313,25 +4490,26 @@ export type Database = {
             | null
           birth_date?: string | null
           birth_place?: string | null
-          death_date?: string | null
           care_status?: Database["public"]["Enums"]["patient_care_status"]
           city_id?: string | null
           clinical_summary?: string | null
           cpf?: string | null
           created_at?: string
+          death_date?: string | null
           diagnostic_hypothesis?: string | null
           full_name: string
           gender?: Database["public"]["Enums"]["patient_gender"] | null
           id?: string
+          is_active?: boolean
           is_data_complete?: boolean
           is_valor_social?: boolean
-          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at?: string | null
           marital_status?:
             | Database["public"]["Enums"]["patient_marital_status"]
             | null
           occupation?: string | null
           patient_level?: Database["public"]["Enums"]["patient_level"]
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           referral_source?:
             | Database["public"]["Enums"]["patient_referral_source"]
             | null
@@ -3354,25 +4532,26 @@ export type Database = {
             | null
           birth_date?: string | null
           birth_place?: string | null
-          death_date?: string | null
           care_status?: Database["public"]["Enums"]["patient_care_status"]
           city_id?: string | null
           clinical_summary?: string | null
           cpf?: string | null
           created_at?: string
+          death_date?: string | null
           diagnostic_hypothesis?: string | null
           full_name?: string
           gender?: Database["public"]["Enums"]["patient_gender"] | null
           id?: string
+          is_active?: boolean
           is_data_complete?: boolean
           is_valor_social?: boolean
-          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           last_session_at?: string | null
           marital_status?:
             | Database["public"]["Enums"]["patient_marital_status"]
             | null
           occupation?: string | null
           patient_level?: Database["public"]["Enums"]["patient_level"]
+          payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
           referral_source?:
             | Database["public"]["Enums"]["patient_referral_source"]
             | null
@@ -3392,6 +4571,13 @@ export type Database = {
             columns: ["allocated_professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patients_allocated_professional_id_fkey"
+            columns: ["allocated_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -3429,6 +4615,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "patients_valor_social_approved_by_fkey"
+            columns: ["valor_social_approved_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pause_events: {
@@ -3445,6 +4638,7 @@ export type Database = {
           pause_type: Database["public"]["Enums"]["pause_type"]
           treatment_pause_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_decision?: string | null
           closed_at?: string | null
@@ -3501,6 +4695,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pause_events_initiated_by_fkey"
+            columns: ["initiated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pause_events_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
@@ -3532,9 +4733,10 @@ export type Database = {
           created_at: string
           error_message: string | null
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           asaas_event_id?: string | null
           asaas_event_type: string
@@ -3543,7 +4745,7 @@ export type Database = {
           created_at?: string
           error_message?: string | null
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at?: string | null
         }
         Update: {
@@ -3554,10 +4756,519 @@ export type Database = {
           created_at?: string
           error_message?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
         }
         Relationships: []
+      }
+      pill_entitlements: {
+        Row: {
+          granted_at: string
+          id: string
+          order_id: string | null
+          patient_id: string
+          plan_id: string
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          id?: string
+          order_id?: string | null
+          patient_id: string
+          plan_id: string
+          product_id: string
+        }
+        Update: {
+          granted_at?: string
+          id?: string
+          order_id?: string | null
+          patient_id?: string
+          plan_id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pill_entitlements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pill_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_entitlements_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_entitlements_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_entitlements_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_weekly_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_entitlements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pill_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pill_guest_checkout_tokens: {
+        Row: {
+          charge_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          lead_id: string | null
+          order_id: string
+          patient_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          charge_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          order_id: string
+          patient_id: string
+          token: string
+        }
+        Update: {
+          charge_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          order_id?: string
+          patient_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pill_guest_checkout_tokens_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_guest_checkout_tokens_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges_patient"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_guest_checkout_tokens_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "pill_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_guest_checkout_tokens_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pill_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_guest_checkout_tokens_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_guest_checkout_tokens_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pill_leads: {
+        Row: {
+          checkout_started_at: string | null
+          converted_at: string | null
+          created_at: string
+          email: string
+          id: string
+          meta: NonNullable<Json>
+          name: string
+          phone: string
+          product_slug: string
+          source: string
+          updated_at: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checkout_started_at?: string | null
+          converted_at?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          meta?: NonNullable<Json>
+          name: string
+          phone: string
+          product_slug?: string
+          source?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          checkout_started_at?: string | null
+          converted_at?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          meta?: NonNullable<Json>
+          name?: string
+          phone?: string
+          product_slug?: string
+          source?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: []
+      }
+      pill_legal_documents: {
+        Row: {
+          body_md: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_current: boolean
+          published_at: string | null
+          slug: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          body_md: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_current?: boolean
+          published_at?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+          version: number
+        }
+        Update: {
+          body_md?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_current?: boolean
+          published_at?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      pill_notification_log: {
+        Row: {
+          channel: string
+          created_at: string
+          error_message: string | null
+          id: string
+          meta: NonNullable<Json>
+          order_id: string | null
+          patient_id: string | null
+          provider_id: string | null
+          recipient: string
+          status: string
+          template: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          meta?: NonNullable<Json>
+          order_id?: string | null
+          patient_id?: string | null
+          provider_id?: string | null
+          recipient: string
+          status?: string
+          template: string
+          user_id?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          meta?: NonNullable<Json>
+          order_id?: string | null
+          patient_id?: string | null
+          provider_id?: string | null
+          recipient?: string
+          status?: string
+          template?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pill_notification_log_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pill_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_notification_log_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_notification_log_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pill_orders: {
+        Row: {
+          asaas_payment_id: string | null
+          charge_id: string | null
+          created_at: string
+          id: string
+          lead_id: string | null
+          meta: NonNullable<Json>
+          patient_id: string
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          product_id: string
+          updated_at: string
+          wiapy_payment_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          asaas_payment_id?: string | null
+          charge_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          meta?: NonNullable<Json>
+          patient_id: string
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          product_id: string
+          updated_at?: string
+          wiapy_payment_id?: string | null
+        }
+        Update: {
+          asaas_payment_id?: string | null
+          charge_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          meta?: NonNullable<Json>
+          patient_id?: string
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          product_id?: string
+          updated_at?: string
+          wiapy_payment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pill_orders_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_orders_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges_patient"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_orders_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "pill_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_orders_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_orders_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pill_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pill_products: {
+        Row: {
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          is_active: boolean
+          metadata: NonNullable<Json>
+          plan_id: string
+          price_cents: number
+          slug: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          metadata?: NonNullable<Json>
+          plan_id: string
+          price_cents: number
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          metadata?: NonNullable<Json>
+          plan_id?: string
+          price_cents?: number
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pill_products_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_weekly_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pill_term_acceptances: {
+        Row: {
+          accepted_at: string
+          display_name: string | null
+          document_id: string
+          document_version: number
+          email: string | null
+          id: string
+          ip: unknown
+          patient_id: string | null
+          source: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          display_name?: string | null
+          document_id: string
+          document_version: number
+          email?: string | null
+          id?: string
+          ip?: unknown
+          patient_id?: string | null
+          source?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          display_name?: string | null
+          document_id?: string
+          document_version?: number
+          email?: string | null
+          id?: string
+          ip?: unknown
+          patient_id?: string | null
+          source?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pill_term_acceptances_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "pill_legal_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_term_acceptances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pill_term_acceptances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       platform_operational_settings: {
         Row: {
@@ -3570,6 +5281,7 @@ export type Database = {
           reschedule_requires_same_pp_for_patient: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancellation_min_hours_notice?: number
           cancellation_partial_percent?: number
@@ -3603,6 +5315,7 @@ export type Database = {
           max_weekly_sessions_pp: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assessment_fee_cents?: number
           assessment_pp_share_cents?: number
@@ -3635,6 +5348,7 @@ export type Database = {
           professional_id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -3666,10 +5380,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pp_academy_exemptions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pp_academy_exemptions_professional_id_fkey"
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pp_academy_exemptions_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
         ]
@@ -3681,6 +5409,7 @@ export type Database = {
           patente: Database["public"]["Enums"]["pp_patente"]
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           base_pp_percent: number
           label: string
@@ -3698,6 +5427,7 @@ export type Database = {
       pp_points_ledger: {
         Row: {
           balance_after: number
+          balance_kind: string
           created_at: string
           id: string
           notes: string | null
@@ -3707,8 +5437,10 @@ export type Database = {
           reference_type: string | null
           rule_code: string
         }
+        ComputedFields: never
         Insert: {
           balance_after: number
+          balance_kind?: string
           created_at?: string
           id?: string
           notes?: string | null
@@ -3720,6 +5452,7 @@ export type Database = {
         }
         Update: {
           balance_after?: number
+          balance_kind?: string
           created_at?: string
           id?: string
           notes?: string | null
@@ -3735,6 +5468,13 @@ export type Database = {
             columns: ["professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pp_points_ledger_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -3757,6 +5497,7 @@ export type Database = {
           rule_code: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_active?: boolean
@@ -3781,27 +5522,52 @@ export type Database = {
       }
       pp_points_settings: {
         Row: {
+          bronze_months: number
           bronze_threshold: number
           id: string
+          nps_0_2: number
+          nps_3_4: number
+          nps_5_6: number
+          nps_7_8: number
+          nps_9_10: number
+          ouro_months: number
           ouro_threshold: number
+          prata_months: number
           prata_threshold: number
           show_next_tier_hint: boolean
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
+          bronze_months?: number
           bronze_threshold?: number
           id?: string
+          nps_0_2?: number
+          nps_3_4?: number
+          nps_5_6?: number
+          nps_7_8?: number
+          nps_9_10?: number
+          ouro_months?: number
           ouro_threshold?: number
+          prata_months?: number
           prata_threshold?: number
           show_next_tier_hint?: boolean
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
+          bronze_months?: number
           bronze_threshold?: number
           id?: string
+          nps_0_2?: number
+          nps_3_4?: number
+          nps_5_6?: number
+          nps_7_8?: number
+          nps_9_10?: number
+          ouro_months?: number
           ouro_threshold?: number
+          prata_months?: number
           prata_threshold?: number
           show_next_tier_hint?: boolean
           updated_at?: string
@@ -3813,6 +5579,13 @@ export type Database = {
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pp_points_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3827,6 +5600,7 @@ export type Database = {
           referrer_professional_id: string
           status: Database["public"]["Enums"]["pp_referral_status"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3854,10 +5628,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pp_referrals_referred_professional_id_fkey"
+            columns: ["referred_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pp_referrals_referrer_professional_id_fkey"
             columns: ["referrer_professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pp_referrals_referrer_professional_id_fkey"
+            columns: ["referrer_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
         ]
@@ -3871,6 +5659,7 @@ export type Database = {
           session_price_cents: number
           version_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3913,6 +5702,7 @@ export type Database = {
           notes: string | null
           version_code: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           effective_from?: string
@@ -3946,6 +5736,7 @@ export type Database = {
           professional_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_number?: string | null
           account_type?: string | null
@@ -3982,6 +5773,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "professional_bank_accounts_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: true
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       professional_business_cards: {
@@ -3993,6 +5791,7 @@ export type Database = {
           professional_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4017,6 +5816,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "professional_business_cards_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: true
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       professional_councils: {
@@ -4027,6 +5833,7 @@ export type Database = {
           professional_id: string
           registration_number: string
         }
+        ComputedFields: never
         Insert: {
           council_type: Database["public"]["Enums"]["council_type"]
           created_at?: string
@@ -4049,6 +5856,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "professional_councils_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       professional_documents: {
@@ -4061,6 +5875,7 @@ export type Database = {
           storage_path: string | null
           uploaded_at: string
         }
+        ComputedFields: never
         Insert: {
           document_type: Database["public"]["Enums"]["professional_document_type"]
           file_name?: string | null
@@ -4087,6 +5902,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "professional_documents_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       professional_invoices: {
@@ -4099,6 +5921,7 @@ export type Database = {
           transfer_id: string
           uploaded_at: string
         }
+        ComputedFields: never
         Insert: {
           cycle_id: string
           file_name?: string | null
@@ -4140,6 +5963,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "professional_invoices_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "professional_invoices_transfer_id_fkey"
             columns: ["transfer_id"]
             isOneToOne: true
@@ -4164,6 +5994,7 @@ export type Database = {
           updated_at: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4188,6 +6019,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "professional_weekly_hours_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       professionals: {
@@ -4208,13 +6046,20 @@ export type Database = {
           flag_encaminhado: boolean
           full_name: string
           id: string
+          imported_active_exception: boolean
           is_active: boolean
+          last_lat: number | null
+          last_lng: number | null
+          location_updated_at: string | null
           patente: Database["public"]["Enums"]["pp_patente"]
+          patente_earned_at: string | null
           patient_preferences: Database["public"]["Enums"]["pp_technical_category"][]
           person_type: Database["public"]["Enums"]["person_type"]
           phone: string | null
           points_grandfathered: boolean
+          points_permanent: number
           points_total: number
+          points_variable: number
           pp_class: Database["public"]["Enums"]["pp_class"]
           profession: Database["public"]["Enums"]["profession_type"]
           referral_code: string | null
@@ -4226,6 +6071,7 @@ export type Database = {
           user_id: string | null
           weekly_hour_limit: number
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           asaas_wallet_id?: string | null
@@ -4243,13 +6089,20 @@ export type Database = {
           flag_encaminhado?: boolean
           full_name: string
           id?: string
+          imported_active_exception?: boolean
           is_active?: boolean
+          last_lat?: number | null
+          last_lng?: number | null
+          location_updated_at?: string | null
           patente?: Database["public"]["Enums"]["pp_patente"]
+          patente_earned_at?: string | null
           patient_preferences?: Database["public"]["Enums"]["pp_technical_category"][]
           person_type?: Database["public"]["Enums"]["person_type"]
           phone?: string | null
           points_grandfathered?: boolean
+          points_permanent?: number
           points_total?: number
+          points_variable?: number
           pp_class?: Database["public"]["Enums"]["pp_class"]
           profession?: Database["public"]["Enums"]["profession_type"]
           referral_code?: string | null
@@ -4278,13 +6131,20 @@ export type Database = {
           flag_encaminhado?: boolean
           full_name?: string
           id?: string
+          imported_active_exception?: boolean
           is_active?: boolean
+          last_lat?: number | null
+          last_lng?: number | null
+          location_updated_at?: string | null
           patente?: Database["public"]["Enums"]["pp_patente"]
+          patente_earned_at?: string | null
           patient_preferences?: Database["public"]["Enums"]["pp_technical_category"][]
           person_type?: Database["public"]["Enums"]["person_type"]
           phone?: string | null
           points_grandfathered?: boolean
+          points_permanent?: number
           points_total?: number
+          points_variable?: number
           pp_class?: Database["public"]["Enums"]["pp_class"]
           profession?: Database["public"]["Enums"]["profession_type"]
           referral_code?: string | null
@@ -4304,6 +6164,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "professionals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       profiles: {
@@ -4318,6 +6185,7 @@ export type Database = {
           primary_role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -4350,6 +6218,7 @@ export type Database = {
           is_default: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           content_template: string
           created_at?: string
@@ -4377,6 +6246,7 @@ export type Database = {
           id: string
           status: Database["public"]["Enums"]["refund_status"]
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           closure_id: string
@@ -4430,6 +6300,7 @@ export type Database = {
           name: string
           patient_service_available: boolean
         }
+        ComputedFields: never
         Insert: {
           cities_description?: string | null
           code: Database["public"]["Enums"]["region_code"]
@@ -4465,6 +6336,7 @@ export type Database = {
           session_id: string
           warning_acknowledged: boolean
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
@@ -4506,6 +6378,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "reschedule_events_acknowledged_by_fkey"
+            columns: ["acknowledged_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reschedule_events_cycle_id_fkey"
             columns: ["cycle_id"]
             isOneToOne: false
@@ -4527,6 +6406,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "reschedule_events_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reschedule_events_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
@@ -4544,6 +6430,7 @@ export type Database = {
           sender_role: string
           template_code: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -4579,6 +6466,7 @@ export type Database = {
           sort_order: number
           starts_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ends_at: string
@@ -4621,6 +6509,7 @@ export type Database = {
           status: Database["public"]["Enums"]["scheduling_proposal_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           confirmed_slot_id?: string | null
           created_at?: string
@@ -4702,6 +6591,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "scheduling_proposals_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "scheduling_proposals_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
@@ -4726,6 +6622,7 @@ export type Database = {
           session_id: string
           session_value_cents: number
         }
+        ComputedFields: never
         Insert: {
           cancelled_at?: string
           created_at?: string
@@ -4765,6 +6662,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "session_adjustments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "session_adjustments_cycle_id_fkey"
             columns: ["cycle_id"]
             isOneToOne: false
@@ -4798,6 +6702,7 @@ export type Database = {
           original_professional_id: string | null
           original_scheduled_at: string
           patient_id: string
+          patient_reason: string | null
           proposed_scheduled_at: string | null
           reschedule_deadline: string
           responsible_professional_id: string
@@ -4809,6 +6714,7 @@ export type Database = {
           updated_at: string
           window_type: Database["public"]["Enums"]["reschedule_window_type"]
         }
+        ComputedFields: never
         Insert: {
           certificate_storage_path?: string | null
           created_at?: string
@@ -4819,6 +6725,7 @@ export type Database = {
           original_professional_id?: string | null
           original_scheduled_at: string
           patient_id: string
+          patient_reason?: string | null
           proposed_scheduled_at?: string | null
           reschedule_deadline: string
           responsible_professional_id: string
@@ -4840,6 +6747,7 @@ export type Database = {
           original_professional_id?: string | null
           original_scheduled_at?: string
           patient_id?: string
+          patient_reason?: string | null
           proposed_scheduled_at?: string | null
           reschedule_deadline?: string
           responsible_professional_id?: string
@@ -4857,6 +6765,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reschedule_requests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -4881,6 +6796,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "session_reschedule_requests_original_professional_id_fkey"
+            columns: ["original_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "session_reschedule_requests_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
@@ -4899,6 +6821,13 @@ export type Database = {
             columns: ["responsible_professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reschedule_requests_responsible_professional_id_fkey"
+            columns: ["responsible_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -4929,6 +6858,145 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "session_reschedule_requests_substitute_professional_id_fkey"
+            columns: ["substitute_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "social_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "social_student_feed"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_posts: {
+        Row: {
+          author_id: string
+          bunny_path: string | null
+          bunny_video_id: string | null
+          caption: string | null
+          content_id: string | null
+          cover_color: string | null
+          created_at: string
+          day_index: number | null
+          expires_at: string | null
+          id: string
+          kind: string
+          like_count: number
+          media_type: string
+          plan_id: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          bunny_path?: string | null
+          bunny_video_id?: string | null
+          caption?: string | null
+          content_id?: string | null
+          cover_color?: string | null
+          created_at?: string
+          day_index?: number | null
+          expires_at?: string | null
+          id?: string
+          kind: string
+          like_count?: number
+          media_type: string
+          plan_id?: string | null
+          title?: string | null
+        }
+        Update: {
+          author_id?: string
+          bunny_path?: string | null
+          bunny_video_id?: string | null
+          caption?: string | null
+          content_id?: string | null
+          cover_color?: string | null
+          created_at?: string
+          day_index?: number | null
+          expires_at?: string | null
+          id?: string
+          kind?: string
+          like_count?: number
+          media_type?: string
+          plan_id?: string | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_contents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_weekly_plans"
+            referencedColumns: ["id"]
+          },
         ]
       }
       sp_municipalities: {
@@ -4939,6 +7007,7 @@ export type Database = {
           name: string
           state: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ibge_code: number
@@ -4962,6 +7031,7 @@ export type Database = {
           municipality_id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4997,6 +7067,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           can_approve_credenciamento?: boolean
           can_manage_academy?: boolean
@@ -5029,6 +7100,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "staff_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       sub_pp_repasses: {
@@ -5050,6 +7128,7 @@ export type Database = {
           transferred_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           asaas_transfer_id?: string | null
@@ -5092,6 +7171,13 @@ export type Database = {
             columns: ["assigned_professional_id"]
             isOneToOne: false
             referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sub_pp_repasses_assigned_professional_id_fkey"
+            columns: ["assigned_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -5143,6 +7229,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sub_pp_repasses_substitute_professional_id_fkey"
+            columns: ["substitute_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       support_tickets: {
@@ -5156,6 +7249,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -5184,6 +7278,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "support_tickets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       transfer_queue: {
@@ -5195,6 +7296,7 @@ export type Database = {
           released_at: string | null
           status: Database["public"]["Enums"]["transfer_status"]
         }
+        ComputedFields: never
         Insert: {
           cycle_id: string
           id?: string
@@ -5233,6 +7335,13 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "transfer_queue_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       transfers: {
@@ -5254,6 +7363,7 @@ export type Database = {
           validated_at: string | null
           validated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           asaas_transfer_id?: string | null
           commission_percent: number
@@ -5313,10 +7423,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "transfers_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "transfers_validated_by_fkey"
             columns: ["validated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_validated_by_fkey"
+            columns: ["validated_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5331,6 +7455,7 @@ export type Database = {
           reason: string | null
           resumed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -5358,6 +7483,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "treatment_pauses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "treatment_pauses_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
@@ -5373,6 +7505,40 @@ export type Database = {
           },
         ]
       }
+      wa_webhook_events: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          error_title: string | null
+          id: string
+          payload: NonNullable<Json>
+          status: string | null
+          wa_id: string | null
+          wamid: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          error_title?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+          status?: string | null
+          wa_id?: string | null
+          wamid?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          error_title?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+          status?: string | null
+          wa_id?: string | null
+          wamid?: string | null
+        }
+        Relationships: []
+      }
       wallet_protection_incidents: {
         Row: {
           description: string | null
@@ -5383,6 +7549,7 @@ export type Database = {
           reported_at: string
           reported_by: string | null
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id?: string
@@ -5424,13 +7591,61 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "wallet_protection_incidents_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "wallet_protection_incidents_reported_by_fkey"
             columns: ["reported_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "wallet_protection_incidents_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      wiapy_webhook_events: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_kind: string
+          id: string
+          payload: NonNullable<Json>
+          payment_status: string | null
+          processed_at: string | null
+          wiapy_payment_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_kind?: string
+          id?: string
+          payload: NonNullable<Json>
+          payment_status?: string | null
+          processed_at?: string | null
+          wiapy_payment_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_kind?: string
+          id?: string
+          payload?: NonNullable<Json>
+          payment_status?: string | null
+          processed_at?: string | null
+          wiapy_payment_id?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -5451,6 +7666,7 @@ export type Database = {
           status: Database["public"]["Enums"]["cycle_status"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_professional_id?: string | null
           closed_at?: string | null
@@ -5492,6 +7708,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "care_cycles_assigned_professional_id_fkey"
+            columns: ["assigned_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "care_cycles_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
@@ -5518,8 +7741,10 @@ export type Database = {
         Row: {
           amount_cents: number | null
           asaas_payment_id: string | null
+          assessment_credit_cents: number | null
           assessment_id: string | null
           boleto_url: string | null
+          charge_kind: Database["public"]["Enums"]["charge_kind"] | null
           created_at: string | null
           cycle_id: string | null
           description: string | null
@@ -5533,11 +7758,14 @@ export type Database = {
           pix_qr_code: string | null
           receipt_storage_path: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number | null
           asaas_payment_id?: string | null
+          assessment_credit_cents?: number | null
           assessment_id?: string | null
           boleto_url?: string | null
+          charge_kind?: Database["public"]["Enums"]["charge_kind"] | null
           created_at?: string | null
           cycle_id?: string | null
           description?: string | null
@@ -5554,8 +7782,10 @@ export type Database = {
         Update: {
           amount_cents?: number | null
           asaas_payment_id?: string | null
+          assessment_credit_cents?: number | null
           assessment_id?: string | null
           boleto_url?: string | null
+          charge_kind?: Database["public"]["Enums"]["charge_kind"] | null
           created_at?: string | null
           cycle_id?: string | null
           description?: string | null
@@ -5618,6 +7848,7 @@ export type Database = {
           pagamentos_vencidos: number | null
           repasses_a_liberar: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       patients_pp: {
@@ -5640,6 +7871,7 @@ export type Database = {
           sex: Database["public"]["Enums"]["patient_sex"] | null
           suggested_weekly_frequency: number | null
         }
+        ComputedFields: never
         Insert: {
           allocated_professional_id?: string | null
           attendance_period?:
@@ -5691,6 +7923,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "patients_allocated_professional_id_fkey"
+            columns: ["allocated_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "patients_city_id_fkey"
             columns: ["city_id"]
             isOneToOne: false
@@ -5702,6 +7941,141 @@ export type Database = {
             columns: ["region_id"]
             isOneToOne: false
             referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_instructors: {
+        Row: {
+          avatar_url: string | null
+          full_name: string | null
+          id: string | null
+          is_active: boolean | null
+          patente: Database["public"]["Enums"]["pp_patente"] | null
+          profession: Database["public"]["Enums"]["profession_type"] | null
+          specialty: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "professionals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "professionals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_profiles: {
+        Row: {
+          avatar_url: string | null
+          full_name: string | null
+          id: string | null
+          primary_role: Database["public"]["Enums"]["user_role"] | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          full_name?: string | null
+          id?: string | null
+          primary_role?: Database["public"]["Enums"]["user_role"] | null
+        }
+        Update: {
+          avatar_url?: string | null
+          full_name?: string | null
+          id?: string | null
+          primary_role?: Database["public"]["Enums"]["user_role"] | null
+        }
+        Relationships: []
+      }
+      social_student_feed: {
+        Row: {
+          author_id: string | null
+          bunny_path: string | null
+          bunny_video_id: string | null
+          caption: string | null
+          content_id: string | null
+          cover_color: string | null
+          created_at: string | null
+          day_index: number | null
+          expires_at: string | null
+          id: string | null
+          kind: string | null
+          like_count: number | null
+          media_type: string | null
+          plan_id: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          bunny_path?: string | null
+          bunny_video_id?: string | null
+          caption?: string | null
+          content_id?: string | null
+          cover_color?: string | null
+          created_at?: string | null
+          day_index?: number | null
+          expires_at?: string | null
+          id?: string | null
+          kind?: string | null
+          like_count?: number | null
+          media_type?: string | null
+          plan_id?: string | null
+          title?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          bunny_path?: string | null
+          bunny_video_id?: string | null
+          caption?: string | null
+          content_id?: string | null
+          cover_color?: string | null
+          created_at?: string | null
+          day_index?: number | null
+          expires_at?: string | null
+          id?: string | null
+          kind?: string | null
+          like_count?: number | null
+          media_type?: string | null
+          plan_id?: string | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_contents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "larsanapill_weekly_plans"
             referencedColumns: ["id"]
           },
         ]
@@ -5721,6 +8095,7 @@ export type Database = {
           transferred_at: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           asaas_transfer_id?: string | null
           commission_percent?: number | null
@@ -5771,39 +8146,71 @@ export type Database = {
             referencedRelation: "professionals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "transfers_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Functions: {
-      accept_assessment_proposal:
-        | {
-            Args: {
-              p_assessment_id: string
-              p_chosen_weekly_frequency?: number
-              p_response: Database["public"]["Enums"]["family_response"]
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_assessment_id: string
-              p_chosen_weekly_frequency?: number
-              p_payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
-              p_response: Database["public"]["Enums"]["family_response"]
-            }
-            Returns: Json
-          }
-      accept_demand: { Args: { p_demand_id: string }; Returns: Json }
-      discontinue_patient_care: {
+      _close_cycle_financially_impl: {
         Args: {
+          p_admin_decision?: string
+          p_created_by?: string
           p_cycle_id: string
-          p_reason_code: string
-          p_reason_text?: string
+          p_pause_type?: Database["public"]["Enums"]["pause_type"]
+        }
+        Returns: string
+      }
+      _patient_chat_ensure_thread: {
+        Args: { p_patient_id: string; p_user_id: string }
+        Returns: string
+      }
+      accept_assessment_proposal: {
+        Args: {
+          p_accept_anexo_i?: boolean
+          p_accept_anexo_ii?: boolean
+          p_assessment_id: string
+          p_chosen_weekly_frequency?: number
+          p_payment_timing?: Database["public"]["Enums"]["cycle_payment_timing"]
+          p_response: Database["public"]["Enums"]["family_response"]
         }
         Returns: Json
       }
+      accept_demand: { Args: { p_demand_id: string }; Returns: Json }
+      account_has_retained_records: {
+        Args: {
+          p_role: Database["public"]["Enums"]["user_role"]
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       add_business_days_from_date: {
         Args: { p_days: number; p_start: string }
+        Returns: string
+      }
+      admin_close_pp_account: {
+        Args: { p_professional_id: string }
+        Returns: undefined
+      }
+      admin_delete_professional: {
+        Args: { p_professional_id: string }
+        Returns: string
+      }
+      admin_upload_patient_receipt: {
+        Args: {
+          p_charge_id: string
+          p_receipt_kind?: Database["public"]["Enums"]["patient_receipt_kind"]
+          p_storage_path: string
+        }
+        Returns: string
+      }
+      apply_absence_half_charge: {
+        Args: { p_session_id: string }
         Returns: string
       }
       apply_late_reschedule_fee: {
@@ -5812,6 +8219,14 @@ export type Database = {
       }
       assert_no_active_reschedule_request: {
         Args: { p_session_id: string }
+        Returns: undefined
+      }
+      assert_pp_can_accept_demand: {
+        Args: { p_demand_id: string; p_professional_id?: string }
+        Returns: undefined
+      }
+      assert_pp_can_access_clinical_data: {
+        Args: { p_professional_id?: string }
         Returns: undefined
       }
       assert_pp_weekly_session_limit: {
@@ -5826,7 +8241,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      auth_user_id: { Args: never; Returns: string }
+      auth_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       award_pp_points: {
         Args: {
           p_notes?: string
@@ -5836,9 +8251,24 @@ export type Database = {
         }
         Returns: number
       }
-      bootstrap_patient_account: { Args: never; Returns: string }
-      bulk_import_patients: { Args: { p_rows: Json }; Returns: Json }
-      bulk_import_professionals: { Args: { p_rows: Json }; Returns: Json }
+      bootstrap_patient_account: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      bulk_import_historical_evolutions: {
+        Args: { p_rows: Json }
+        Returns: Json
+      }
+      bulk_import_patient_pp_links: {
+        Args: { p_rows: Json; p_skip_duplicates?: boolean }
+        Returns: Json
+      }
+      bulk_import_patients:
+        | { Args: { p_rows: Json }; Returns: Json }
+        | { Args: { p_rows: Json; p_skip_duplicates?: boolean }; Returns: Json }
+      bulk_import_professionals:
+        | { Args: { p_rows: Json }; Returns: Json }
+        | { Args: { p_rows: Json; p_skip_duplicates?: boolean }; Returns: Json }
       calculate_financial_closure: {
         Args: {
           p_cycle_id: string
@@ -5869,11 +8299,26 @@ export type Database = {
         }[]
       }
       can_access_patient: { Args: { p_patient_id: string }; Returns: boolean }
+      cancel_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      cancel_account_deletion_on_login: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       cancel_session_without_justification: {
         Args: { p_cancelled_at?: string; p_session_id: string }
         Returns: string
       }
-      check_prontuario_24h: { Args: never; Returns: number }
+      check_auth_email_exists: {
+        Args: { p_email: string; p_exclude_user_id?: string }
+        Returns: boolean
+      }
+      check_prontuario_24h: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       classify_reschedule_reason: {
         Args: {
           p_category: Database["public"]["Enums"]["reschedule_reason_category"]
@@ -5888,6 +8333,10 @@ export type Database = {
         }
         Returns: string
       }
+      complete_checked_in_session: {
+        Args: { p_session_id: string }
+        Returns: undefined
+      }
       complete_reschedule_request: {
         Args: {
           p_new_status: Database["public"]["Enums"]["reschedule_request_status"]
@@ -5895,6 +8344,14 @@ export type Database = {
           p_request_id: string
         }
         Returns: undefined
+      }
+      compute_assessment_advance: {
+        Args: { p_assessment_id: string; p_outcome: string }
+        Returns: {
+          amount_cents: number
+          applied_percent: number
+          base_session_price_cents: number
+        }[]
       }
       compute_proposal_total_cents: {
         Args: {
@@ -5905,6 +8362,24 @@ export type Database = {
         Returns: number
       }
       confirm_charge_payment: { Args: { p_charge_id: string }; Returns: Json }
+      confirm_pill_order_from_wiapy: {
+        Args: {
+          p_amount_cents?: number
+          p_document?: string
+          p_email: string
+          p_full_name: string
+          p_meta?: Json
+          p_payment_method?: string
+          p_phone?: string
+          p_product_slug?: string
+          p_wiapy_payment_id: string
+        }
+        Returns: Json
+      }
+      confirm_pill_order_payment: {
+        Args: { p_charge_id: string }
+        Returns: Json
+      }
       confirm_pp_referral_points: {
         Args: { p_referred_professional_id: string }
         Returns: undefined
@@ -5913,16 +8388,66 @@ export type Database = {
         Args: { p_cycle_id: string }
         Returns: number
       }
-      current_patient_id_for_user: { Args: never; Returns: string }
-      current_patient_ids: { Args: never; Returns: string[] }
-      current_professional_id: { Args: never; Returns: string }
+      credit_lesson_course_points: {
+        Args: {
+          p_lesson_id: string
+          p_professional_id: string
+          p_progress_id: string
+        }
+        Returns: undefined
+      }
+      current_patient_id_for_user: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_patient_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      current_professional_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       current_user_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      cycle_has_all_sessions_completed: {
+        Args: { p_cycle_id: string }
+        Returns: boolean
+      }
+      cycle_has_first_therapy_started: {
+        Args: { p_cycle_id: string }
+        Returns: boolean
+      }
+      discontinue_patient_care: {
+        Args: {
+          p_cycle_id: string
+          p_reason_code: string
+          p_reason_text?: string
+        }
+        Returns: Json
+      }
+      ensure_assessment_agenda_session: {
+        Args: {
+          p_patient_id: string
+          p_professional_id: string
+          p_proposal_id?: string
+          p_scheduled_at: string
+        }
+        Returns: string
       }
       ensure_assessment_pp_repasse: {
         Args: { p_demand_id: string; p_professional_id: string }
         Returns: string
+      }
+      ensure_cycle_start_scheduling_demand: {
+        Args: { p_cycle_id: string }
+        Returns: string
+      }
+      ensure_paid_cycle_sessions: {
+        Args: { p_cycle_id: string }
+        Returns: number
       }
       ensure_professional_referral_code: {
         Args: { p_professional_id: string }
@@ -5937,6 +8462,18 @@ export type Database = {
         }
         Returns: number
       }
+      expire_overdue_assessment_proposals: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      finalize_assessment_advance: {
+        Args: {
+          p_assessment_id: string
+          p_cycle_id?: string
+          p_outcome: string
+        }
+        Returns: string
+      }
       finalize_session_reschedule: {
         Args: {
           p_keep_professional_id?: string
@@ -5946,6 +8483,10 @@ export type Database = {
         }
         Returns: Json
       }
+      format_scheduling_slot_label_pt: {
+        Args: { p_starts_at: string }
+        Returns: string
+      }
       freeze_cycle_split_percentages: {
         Args: { p_cycle_id: string }
         Returns: undefined
@@ -5954,7 +8495,29 @@ export type Database = {
         Args: { p_profession: Database["public"]["Enums"]["profession_type"] }
         Returns: string
       }
-      generate_pp_referral_code: { Args: never; Returns: string }
+      generate_pp_referral_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_account_deletion_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_legal_documents_hub: {
+        Args: { p_profile: Database["public"]["Enums"]["legal_term_profile"] }
+        Returns: {
+          acceptance_mode: Database["public"]["Enums"]["legal_acceptance_mode"]
+          accepted_at: string
+          accepted_version: string
+          profile: Database["public"]["Enums"]["legal_term_profile"]
+          requires_reaccept: boolean
+          storage_path: string
+          term_id: string
+          term_type: Database["public"]["Enums"]["legal_term_type"]
+          title: string
+          version: string
+        }[]
+      }
       get_medical_record: {
         Args: { p_record_id: string }
         Returns: {
@@ -5981,7 +8544,7 @@ export type Database = {
         }
       }
       get_operational_settings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cancellation_min_hours_notice: number
           cancellation_partial_percent: number
@@ -6004,7 +8567,7 @@ export type Database = {
         Returns: Json
       }
       get_platform_settings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           assessment_fee_cents: number
           assessment_pp_share_cents: number
@@ -6022,6 +8585,61 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_pp_assessment_repasse_billing: {
+        Args: { p_repasse_id: string }
+        Returns: Json
+      }
+      get_pp_transfer_billing: {
+        Args: { p_transfer_id: string }
+        Returns: Json
+      }
+      get_public_legal_term: {
+        Args: { p_term_type: Database["public"]["Enums"]["legal_term_type"] }
+        Returns: Json
+      }
+      get_required_legal_terms: {
+        Args: {
+          p_flow?: string
+          p_profile: Database["public"]["Enums"]["legal_term_profile"]
+        }
+        Returns: {
+          acceptance_mode: Database["public"]["Enums"]["legal_acceptance_mode"]
+          accepted: boolean
+          accepted_at: string
+          context_label: string
+          requires_acceptance: boolean
+          term_id: string
+          term_type: Database["public"]["Enums"]["legal_term_type"]
+          title: string
+          version: string
+        }[]
+      }
+      has_acceptance_for_current_term: {
+        Args: {
+          p_patient_id?: string
+          p_professional_id?: string
+          p_term_type: Database["public"]["Enums"]["legal_term_type"]
+          p_user_id?: string
+        }
+        Returns: boolean
+      }
+      has_cycle_acceptance: {
+        Args: {
+          p_cycle_id: string
+          p_term_type: Database["public"]["Enums"]["legal_term_type"]
+        }
+        Returns: boolean
+      }
+      has_pending_reaccept: {
+        Args: { p_profile?: Database["public"]["Enums"]["legal_term_profile"] }
+        Returns: boolean
+      }
+      has_pill_checkout_preview_access: {
+        Args: { p_video_id: string }
+        Returns: boolean
+      }
+      has_pill_plan_access: { Args: { p_plan_id: string }; Returns: boolean }
+      has_pill_video_access: { Args: { p_video_id: string }; Returns: boolean }
       has_valid_acceptance: {
         Args: {
           p_patient_id: string
@@ -6039,7 +8657,8 @@ export type Database = {
         Returns: string
       }
       is_assigned_pp: { Args: { p_patient_id: string }; Returns: boolean }
-      is_staff: { Args: never; Returns: boolean }
+      is_pill_plan_gated: { Args: { p_plan_id: string }; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff_role: {
         Args: { p_roles: Database["public"]["Enums"]["user_role"][] }
         Returns: boolean
@@ -6050,9 +8669,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      issue_pos_ciclo_charge: { Args: { p_cycle_id: string }; Returns: string }
       match_substitute_professional: {
         Args: { p_session_id: string }
         Returns: string
+      }
+      normalize_cpf: { Args: { p_value: string }; Returns: string }
+      normalize_cpf_cnpj: { Args: { p_value: string }; Returns: string }
+      normalize_patient_level: {
+        Args: { p_value: string }
+        Returns: Database["public"]["Enums"]["patient_level"]
+      }
+      normalize_region_code: {
+        Args: { p_value: string }
+        Returns: Database["public"]["Enums"]["region_code"]
       }
       notify_patient_responsibles: {
         Args: {
@@ -6074,15 +8704,48 @@ export type Database = {
         }
         Returns: undefined
       }
+      nps_score_points: { Args: { p_score: number }; Returns: number }
+      parse_excel_date: { Args: { p_value: string }; Returns: string }
+      parse_import_boolean: {
+        Args: { p_default?: boolean; p_value: string }
+        Returns: boolean
+      }
+      patient_cancel_treatment_cycle: {
+        Args: {
+          p_attachment?: string
+          p_cycle_id: string
+          p_note?: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      patient_care_team_professional_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      patient_chat_confirm_presence: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      patient_chat_request_reschedule: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
+      patient_chat_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       patient_complete_onboarding: {
         Args: {
-          p_city_id: string
+          p_city_id?: string
+          p_city_name?: string
           p_complement?: string
           p_neighborhood: string
           p_number: string
           p_patient_full_name: string
           p_postal_code: string
           p_responsible_phone: string
+          p_state?: string
           p_street: string
         }
         Returns: Json
@@ -6092,12 +8755,40 @@ export type Database = {
         Returns: Json
       }
       patient_confirm_slot: {
-        Args: { p_proposal_id: string; p_slot_id: string }
+        Args: {
+          p_choice_label?: string
+          p_proposal_id: string
+          p_slot_id: string
+        }
+        Returns: Json
+      }
+      patient_create_additional_patient: {
+        Args: {
+          p_city_id?: string
+          p_city_name?: string
+          p_complement?: string
+          p_neighborhood?: string
+          p_number?: string
+          p_patient_full_name: string
+          p_postal_code?: string
+          p_responsible_phone?: string
+          p_state?: string
+          p_street?: string
+          p_use_same_address_from_patient_id?: string
+        }
         Returns: Json
       }
       patient_create_assessment_request_charge: {
         Args: {
+          p_patient_id?: string
           p_payment_method?: Database["public"]["Enums"]["payment_method"]
+        }
+        Returns: Json
+      }
+      patient_create_phil_checkout: {
+        Args: {
+          p_payment_method?: Database["public"]["Enums"]["payment_method"]
+          p_product_slug: string
         }
         Returns: Json
       }
@@ -6105,13 +8796,51 @@ export type Database = {
         Args: { p_charge_id: string }
         Returns: Json
       }
-      patient_get_onboarding_status: { Args: never; Returns: Json }
-      patient_get_service_status: { Args: never; Returns: Json }
+      patient_get_onboarding_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      patient_get_or_create_chat_thread: {
+        Args: { p_patient_id?: string }
+        Returns: string
+      }
+      patient_get_service_status: {
+        Args: { p_patient_id?: string }
+        Returns: Json
+      }
       patient_has_paid_assessment_fee: {
         Args: { p_patient_id: string }
         Returns: boolean
       }
-      patient_join_waitlist: { Args: { p_notes?: string }; Returns: Json }
+      patient_join_waitlist: {
+        Args: { p_notes?: string; p_patient_id?: string }
+        Returns: Json
+      }
+      patient_list_assessments: {
+        Args: { p_patient_id?: string }
+        Returns: Json
+      }
+      patient_list_pending_scheduling_proposals: {
+        Args: { p_demand_id?: string }
+        Returns: Json
+      }
+      patient_mark_chat_read: {
+        Args: { p_thread_id?: string }
+        Returns: undefined
+      }
+      patient_pay_active_cycle_early: {
+        Args: { p_cycle_id: string }
+        Returns: Json
+      }
+      patient_post_chat_message: {
+        Args: {
+          p_body: string
+          p_payload?: Json
+          p_template_code?: string
+          p_thread_id: string
+        }
+        Returns: string
+      }
       patient_prepare_service_request: {
         Args: {
           p_attendance_period: Database["public"]["Enums"]["patient_attendance_period"]
@@ -6122,6 +8851,7 @@ export type Database = {
           p_marital_status?: Database["public"]["Enums"]["patient_marital_status"]
           p_patient_cpf: string
           p_patient_full_name: string
+          p_patient_id?: string
           p_referral_source: Database["public"]["Enums"]["patient_referral_source"]
           p_responsible_cpf?: string
           p_responsible_full_name?: string
@@ -6142,13 +8872,35 @@ export type Database = {
         }
         Returns: Json
       }
-      patient_respond_reschedule_proposal: {
-        Args: { p_accept: boolean; p_proposal_id: string; p_slot_id?: string }
+      patient_request_reschedule_to_pp: {
+        Args: { p_attachment?: string; p_reason?: string; p_session_id: string }
         Returns: Json
       }
+      patient_respond_reschedule_proposal:
+        | {
+            Args: {
+              p_accept: boolean
+              p_proposal_id: string
+              p_slot_id?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_accept: boolean
+              p_choice_label?: string
+              p_proposal_id: string
+              p_slot_id?: string
+            }
+            Returns: Json
+          }
       patient_respond_sub_offer: {
         Args: { p_accept: boolean; p_request_id: string }
         Returns: Json
+      }
+      patient_set_primary_address_coordinates: {
+        Args: { p_latitude: number; p_longitude: number; p_patient_id?: string }
+        Returns: undefined
       }
       patient_submit_service_request: {
         Args: {
@@ -6157,12 +8909,117 @@ export type Database = {
           p_diagnostic_hypothesis: string
           p_patient_cpf: string
           p_patient_full_name: string
+          p_patient_id?: string
           p_referral_source: Database["public"]["Enums"]["patient_referral_source"]
           p_responsible_cpf?: string
           p_responsible_full_name?: string
           p_terms_accepted?: boolean
         }
         Returns: Json
+      }
+      patient_update_charge_payment_method: {
+        Args: {
+          p_charge_id: string
+          p_payment_method: Database["public"]["Enums"]["payment_method"]
+        }
+        Returns: Json
+      }
+      pill_challenge_complete_day: {
+        Args: {
+          p_content_id: string
+          p_day_index: number
+          p_plan_id: string
+          p_proof: string
+          p_selfie_post_id?: string
+        }
+        Returns: Json
+      }
+      pill_challenge_day_started: {
+        Args: { p_content_id?: string; p_day_index: number; p_plan_id: string }
+        Returns: Json
+      }
+      pill_challenge_days_ready_to_unlock: {
+        Args: { p_limit?: number }
+        Returns: {
+          completed_day: number
+          email: string
+          enrollment_id: string
+          full_name: string
+          next_day: number
+          patient_id: string
+          phone: string
+          plan_id: string
+          unlock_at: string
+          user_id: string
+        }[]
+      }
+      pill_challenge_ensure_enrollment: {
+        Args: { p_plan_id: string }
+        Returns: {
+          created_at: string
+          experience_type: string
+          id: string
+          patient_id: string
+          plan_id: string
+          started_at: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "larsanapill_challenge_enrollments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      pill_challenge_lesson_access: {
+        Args: { p_day_index: number; p_plan_id: string }
+        Returns: Json
+      }
+      pill_challenge_start: { Args: { p_plan_id: string }; Returns: Json }
+      pill_challenge_unlock_at: {
+        Args: { p_completed_at: string; p_tz?: string }
+        Returns: string
+      }
+      pill_find_auth_user_by_email: {
+        Args: { p_email: string }
+        Returns: string
+      }
+      pill_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      pill_link_access_user: {
+        Args: {
+          p_email: string
+          p_full_name: string
+          p_patient_id: string
+          p_phone?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      pill_orders_needing_access_reminder: {
+        Args: { p_hours?: number }
+        Returns: {
+          email: string
+          full_name: string
+          order_id: string
+          patient_id: string
+          phone: string
+          user_id: string
+        }[]
+      }
+      pill_publish_legal_document: {
+        Args: { p_body_md: string; p_slug: string; p_title: string }
+        Returns: string
+      }
+      pill_resolve_guest_patient: {
+        Args: {
+          p_cpf: string
+          p_email: string
+          p_full_name: string
+          p_phone?: string
+        }
+        Returns: string
       }
       pp_can_see_demand: {
         Args: { p_demand_id: string; p_professional_id: string }
@@ -6176,10 +9033,15 @@ export type Database = {
         Args: { p_demand_id: string; p_professional_id: string }
         Returns: number
       }
+      pp_finalize_assessment: {
+        Args: { p_assessment_id: string }
+        Returns: Json
+      }
       pp_is_operational_regular: {
         Args: { p_professional_id: string }
         Returns: boolean
       }
+      pp_nps_score: { Args: { p_professional_id: string }; Returns: number }
       pp_passes_academy_gate: {
         Args: {
           p_gate_target: Database["public"]["Enums"]["academy_gate_target"]
@@ -6192,6 +9054,14 @@ export type Database = {
           p_professional_id: string
         }
         Returns: boolean
+      }
+      pp_place_patient_reschedule: {
+        Args: { p_request_id: string; p_scheduled_at: string }
+        Returns: Json
+      }
+      pp_register_fixed_cycle_schedule: {
+        Args: { p_demand_id: string; p_slots: Json }
+        Returns: Json
       }
       pp_request_reschedule: {
         Args: { p_new_scheduled_at: string; p_session_id: string }
@@ -6207,20 +9077,155 @@ export type Database = {
       }
       pp_session_check_in: { Args: { p_session_id: string }; Returns: Json }
       pp_session_check_out: { Args: { p_session_id: string }; Returns: Json }
+      pp_submit_reschedule_availability: {
+        Args: { p_request_id: string; p_slots: Json }
+        Returns: Json
+      }
+      pp_update_live_location: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: undefined
+      }
       pp_weekly_scheduled_session_count: {
         Args: { p_professional_id: string; p_week_start: string }
         Returns: number
       }
-      process_session_presence_reminders: { Args: never; Returns: number }
+      process_account_deletions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_session_24h_chat_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_session_presence_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      professional_has_retained_history: {
+        Args: { p_professional_id: string }
+        Returns: boolean
+      }
       proposal_frequency_options: {
         Args: { p_proposed_frequency: number }
         Returns: number[]
+      }
+      push_patient_scheduling_choice_to_chat: {
+        Args: {
+          p_body: string
+          p_patient_id: string
+          p_payload?: Json
+          p_proposal_id: string
+          p_template_code: string
+        }
+        Returns: undefined
+      }
+      push_patient_sub_choice_to_chat: {
+        Args: {
+          p_body: string
+          p_patient_id: string
+          p_payload?: Json
+          p_request_id: string
+          p_template_code: string
+        }
+        Returns: undefined
+      }
+      push_scheduling_confirmation_to_patient_chat: {
+        Args: {
+          p_patient_id: string
+          p_proposal_id: string
+          p_proposal_type?: Database["public"]["Enums"]["scheduling_proposal_type"]
+          p_session_id?: string
+          p_slot_starts_at: string
+        }
+        Returns: undefined
+      }
+      push_scheduling_proposal_to_patient_chat: {
+        Args: { p_patient_id: string; p_proposal_id: string }
+        Returns: undefined
+      }
+      push_scheduling_rejection_to_patient_chat: {
+        Args: { p_patient_id: string; p_proposal_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      push_session_reminder_to_patient_chat: {
+        Args: { p_session_id: string }
+        Returns: number
+      }
+      push_sub_confirmation_to_patient_chat: {
+        Args: {
+          p_accepted: boolean
+          p_patient_id: string
+          p_request_id: string
+          p_scheduled_at: string
+          p_session_id: string
+        }
+        Returns: undefined
+      }
+      push_sub_offer_to_patient_chat: {
+        Args: { p_reason?: string; p_request_id: string }
+        Returns: number
+      }
+      push_substitute_notice_to_patient_chat: {
+        Args: {
+          p_body: string
+          p_patient_id: string
+          p_request_id: string
+          p_session_id: string
+          p_template_code: string
+        }
+        Returns: undefined
       }
       recalculate_pp_patente: {
         Args: { p_professional_id: string }
         Returns: Database["public"]["Enums"]["pp_patente"]
       }
-      record_pp_term_acceptances: { Args: never; Returns: undefined }
+      reconcile_patient_by_cpf_for_user: {
+        Args: { p_cpf: string; p_current_patient_id: string }
+        Returns: string
+      }
+      record_cycle_legal_acceptances: {
+        Args: {
+          p_accept_anexo_i?: boolean
+          p_accept_anexo_ii?: boolean
+          p_cycle_id: string
+        }
+        Returns: Json
+      }
+      record_demand_commercial_snapshot: {
+        Args: {
+          p_base_amount_cents?: number
+          p_demand_id: string
+          p_patente?: string
+          p_repasse_pct?: number
+        }
+        Returns: string
+      }
+      record_legal_acceptance: {
+        Args: {
+          p_context_id?: string
+          p_context_type?: Database["public"]["Enums"]["legal_acceptance_context"]
+          p_cycle_snapshot?: Json
+          p_ip_address?: unknown
+          p_patient_id?: string
+          p_professional_id?: string
+          p_term_type: Database["public"]["Enums"]["legal_term_type"]
+          p_user_agent?: string
+        }
+        Returns: string
+      }
+      record_patient_representation: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["patient_representation_kind"]
+          p_patient_id?: string
+          p_scope_description?: string
+          p_term_type: Database["public"]["Enums"]["legal_term_type"]
+        }
+        Returns: string
+      }
+      record_pp_term_acceptances: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       region_has_patient_service: {
         Args: { p_region_id: string }
         Returns: boolean
@@ -6243,6 +9248,16 @@ export type Database = {
         Args: { p_anchor_session_id: string; p_cycle_id: string }
         Returns: Json
       }
+      request_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      request_client_ip: { Args: Record<PropertyKey, never>; Returns: unknown }
+      request_user_agent: { Args: Record<PropertyKey, never>; Returns: string }
+      reset_pp_patent_journey: {
+        Args: { p_professional_id: string }
+        Returns: undefined
+      }
       resolve_cycle_split_percentages: {
         Args: { p_cycle_id: string }
         Returns: {
@@ -6261,6 +9276,10 @@ export type Database = {
       resolve_patente_from_points: {
         Args: { p_points: number }
         Returns: Database["public"]["Enums"]["pp_patente"]
+      }
+      resolve_patient_id_for_user: {
+        Args: { p_patient_id?: string }
+        Returns: string
       }
       resolve_pp_percent_from_patente: {
         Args: { p_patente: Database["public"]["Enums"]["pp_patente"] }
@@ -6281,6 +9300,10 @@ export type Database = {
         Args: { p_pause_event_id: string }
         Returns: undefined
       }
+      revert_unclaimed_substitute_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       review_assessment_level_change: {
         Args: {
           p_admin_notes?: string
@@ -6297,6 +9320,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      revoke_pill_order_from_wiapy: {
+        Args: { p_reason?: string; p_wiapy_payment_id: string }
+        Returns: Json
+      }
       scale_session_count_for_frequency: {
         Args: {
           p_chosen_frequency: number
@@ -6311,6 +9338,10 @@ export type Database = {
       }
       session_hours_until: {
         Args: { p_reference?: string; p_scheduled_at: string }
+        Returns: number
+      }
+      session_schedule_day_offset: {
+        Args: { p_days_between: number; p_sessions_after_anchor: number }
         Returns: number
       }
       simulate_assessment_repasse_wallet: {
@@ -6354,7 +9385,10 @@ export type Database = {
         Args: { p_demand_id: string; p_slots: Json }
         Returns: Json
       }
-      submit_pp_credentialing: { Args: never; Returns: Json }
+      submit_pp_credentialing: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       submit_pp_transfer_invoice: {
         Args: {
           p_file_name: string
@@ -6374,6 +9408,10 @@ export type Database = {
       sum_sub_pp_repasses_for_cycle: {
         Args: { p_cycle_id: string }
         Returns: number
+      }
+      try_auto_close_cycle_financially: {
+        Args: { p_cycle_id: string }
+        Returns: string
       }
       update_platform_settings: {
         Args: {
@@ -6443,7 +9481,11 @@ export type Database = {
         | "experiencia"
         | "certificado_e_experiencia"
         | "analise_larsana"
-      charge_kind: "cycle" | "assessment_request" | "assessment_fee"
+      charge_kind:
+        | "cycle"
+        | "assessment_request"
+        | "assessment_fee"
+        | "pill_product"
       contract_status:
         | "rascunho"
         | "gerado"
@@ -6489,6 +9531,14 @@ export type Database = {
         | "session_late_reschedule_pp"
         | "session_late_reschedule_larsana"
         | "sub_session_pp_release"
+      legal_acceptance_context:
+        | "registration"
+        | "onboarding"
+        | "credentialing"
+        | "cycle"
+        | "demand"
+        | "session"
+        | "reaccept"
       legal_acceptance_mode: "express" | "awareness" | "contextual"
       legal_term_profile: "pp" | "paciente" | "publico"
       legal_term_status: "vigente" | "inativo" | "rascunho"
@@ -6569,6 +9619,10 @@ export type Database = {
         | "INSTAGRAM"
         | "FACEBOOK"
         | "OUTROS"
+      patient_representation_kind:
+        | "account_holder"
+        | "family_contact"
+        | "legal_representative"
       patient_sex: "M" | "F" | "OUTRO"
       patient_waitlist_status:
         | "pendente"
@@ -6580,7 +9634,7 @@ export type Database = {
         | "justified"
         | "unjustified"
         | "professional_or_operation_issue"
-      payment_method: "PIX" | "BOLETO"
+      payment_method: "PIX" | "BOLETO" | "CREDIT_CARD"
       payment_status: "pendente" | "pago" | "vencido" | "cancelado"
       person_type: "PF" | "PJ"
       pp_class: "BRONZE" | "PRATA" | "OURO"
@@ -6634,6 +9688,7 @@ export type Database = {
         | "completed"
         | "expired"
         | "cancelled"
+        | "awaiting_pp_slots"
       reschedule_window_type: "on_time" | "late"
       scheduling_proposal_status:
         | "pendente"
@@ -6672,12 +9727,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6701,11 +9756,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6726,11 +9781,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6751,11 +9806,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6768,11 +9823,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6850,7 +9905,12 @@ export const Constants = {
         "certificado_e_experiencia",
         "analise_larsana",
       ],
-      charge_kind: ["cycle", "assessment_request", "assessment_fee"],
+      charge_kind: [
+        "cycle",
+        "assessment_request",
+        "assessment_fee",
+        "pill_product",
+      ],
       contract_status: [
         "rascunho",
         "gerado",
@@ -6899,6 +9959,15 @@ export const Constants = {
         "session_late_reschedule_pp",
         "session_late_reschedule_larsana",
         "sub_session_pp_release",
+      ],
+      legal_acceptance_context: [
+        "registration",
+        "onboarding",
+        "credentialing",
+        "cycle",
+        "demand",
+        "session",
+        "reaccept",
       ],
       legal_acceptance_mode: ["express", "awareness", "contextual"],
       legal_term_profile: ["pp", "paciente", "publico"],
@@ -6986,6 +10055,11 @@ export const Constants = {
         "FACEBOOK",
         "OUTROS",
       ],
+      patient_representation_kind: [
+        "account_holder",
+        "family_contact",
+        "legal_representative",
+      ],
       patient_sex: ["M", "F", "OUTRO"],
       patient_waitlist_status: [
         "pendente",
@@ -6999,7 +10073,7 @@ export const Constants = {
         "unjustified",
         "professional_or_operation_issue",
       ],
-      payment_method: ["PIX", "BOLETO"],
+      payment_method: ["PIX", "BOLETO", "CREDIT_CARD"],
       payment_status: ["pendente", "pago", "vencido", "cancelado"],
       person_type: ["PF", "PJ"],
       pp_class: ["BRONZE", "PRATA", "OURO"],
@@ -7057,6 +10131,7 @@ export const Constants = {
         "completed",
         "expired",
         "cancelled",
+        "awaiting_pp_slots",
       ],
       reschedule_window_type: ["on_time", "late"],
       scheduling_proposal_status: [

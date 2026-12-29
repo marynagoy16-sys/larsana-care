@@ -1,4 +1,27 @@
+import {
+  isExternalHttpUrl,
+  normalizeAcademyStoragePath,
+  type VideoProvider,
+} from '@larsana/shared'
 import { supabase } from '@/lib/supabase'
+
+export const ACADEMY_CONTENT_BUCKET = 'academy-content'
+
+export async function getAcademyMediaSignedUrl(
+  rawPath: string,
+  expiresInSeconds = 3600,
+): Promise<string> {
+  const normalized = normalizeAcademyStoragePath(rawPath)
+  if (!normalized) throw new Error('Arquivo de mídia inválido.')
+  if (isExternalHttpUrl(normalized)) return normalized
+
+  const { data, error } = await supabase.storage
+    .from(ACADEMY_CONTENT_BUCKET)
+    .createSignedUrl(normalized, expiresInSeconds)
+  if (error) throw error
+  if (!data?.signedUrl) throw new Error('Não foi possível abrir o arquivo.')
+  return data.signedUrl
+}
 
 export async function getCurrentProfessionalId(): Promise<string | null> {
   const { data: { user } } = await supabase.auth.getUser()
@@ -67,12 +90,18 @@ export async function getLessonById(lessonId: string): Promise<{
   description: string | null
   content_type: string
   content: string | null
+  storage_path: string | null
+  video_provider: VideoProvider
+  video_external_id: string | null
+  duration_seconds: number | null
   sort_order: number
   course_id: string
 } | null> {
   const { data, error } = await (supabase as any)
     .from('academy_lessons')
-    .select('id, module_id, title, description, content_type, content, sort_order, academy_modules ( course_id )')
+    .select(
+      'id, module_id, title, description, content_type, content, storage_path, video_provider, video_external_id, duration_seconds, sort_order, academy_modules ( course_id )',
+    )
     .eq('id', lessonId)
     .maybeSingle()
   if (error) throw error
@@ -85,6 +114,10 @@ export async function getLessonById(lessonId: string): Promise<{
     description: row.description,
     content_type: row.content_type,
     content: row.content,
+    storage_path: row.storage_path ?? null,
+    video_provider: row.video_provider === 'youtube' ? 'youtube' : 'storage',
+    video_external_id: row.video_external_id ?? null,
+    duration_seconds: row.duration_seconds ?? null,
     sort_order: row.sort_order,
     course_id: row.academy_modules?.course_id ?? '',
   }
@@ -109,13 +142,56 @@ export async function ensureEnrollment(courseId: string, professionalId: string)
   return data as any
 }
 
-export async function markLessonComplete(enrollmentId: string, lessonId: string): Promise<void> {
+export async function getLessonProgress(
+  enrollmentId: string,
+  lessonId: string,
+): Promise<{
+  progress_percent: number
+  last_position_seconds: number
+  completed_at: string | null
+} | null> {
+  const { data, error } = await (supabase as any)
+    .from('academy_lesson_progress')
+    .select('progress_percent, last_position_seconds, completed_at')
+    .eq('enrollment_id', enrollmentId)
+    .eq('lesson_id', lessonId)
+    .maybeSingle()
+  if (error) throw error
+  return (data ?? null) as any
+}
+
+export async function saveLessonProgress(
+  enrollmentId: string,
+  lessonId: string,
+  progressPercent: number,
+  lastPositionSeconds: number,
+): Promise<void> {
+  const clampedPercent = Math.max(0, Math.min(100, Math.round(progressPercent)))
+  const safePosition = Math.max(0, Math.floor(lastPositionSeconds))
+  const { error } = await (supabase as any).from('academy_lesson_progress').upsert(
+    {
+      enrollment_id: enrollmentId,
+      lesson_id: lessonId,
+      progress_percent: clampedPercent,
+      last_position_seconds: safePosition,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'enrollment_id,lesson_id' },
+  )
+  if (error) throw error
+}
+
+export async function markLessonComplete(
+  enrollmentId: string,
+  lessonId: string,
+  lastPositionSeconds = 0,
+): Promise<void> {
   const { error } = await (supabase as any).from('academy_lesson_progress').upsert(
     {
       enrollment_id: enrollmentId,
       lesson_id: lessonId,
       progress_percent: 100,
-      last_position_seconds: 0,
+      last_position_seconds: Math.max(0, Math.floor(lastPositionSeconds)),
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },

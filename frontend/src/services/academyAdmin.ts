@@ -1,16 +1,19 @@
 import { supabase } from '@/lib/supabase'
+import { sanitizeStorageFileName } from '@/lib/sanitize'
 import type { Json } from '@/types/database'
 import type {
   AcademyCourse,
   AcademyLesson,
   AcademyModule,
+  AcademyVideoProvider,
   LarsanaPillCategory,
   LarsanaPillContent,
   LarsanaPillWeeklyPlan,
   LarsanaPillWeeklyPlanDay,
 } from '@/types/academy'
+import { ACADEMY_CONTENT_BUCKET } from '@/services/academyMedia'
 
-export const ACADEMY_CONTENT_BUCKET = 'academy-content'
+export { ACADEMY_CONTENT_BUCKET }
 const MAX_MEDIA_SIZE = 100 * 1024 * 1024
 const ALLOWED_MEDIA_MIME = [
   'video/mp4',
@@ -50,12 +53,12 @@ export async function uploadAcademyMedia(file: File, folder: string): Promise<st
     throw new Error('Arquivo excede o limite de 100 MB.')
   }
 
-  const storagePath = `${folder}/${Date.now()}-${file.name.replace(/\s+/g, '-')}`
+  const safeFileName = sanitizeStorageFileName(file.name)
+  const storagePath = `${folder}/${Date.now()}-${safeFileName}`
   const { error } = await supabase.storage.from(ACADEMY_CONTENT_BUCKET).upload(storagePath, file, { upsert: true })
   if (error) throw error
 
-  const { data } = supabase.storage.from(ACADEMY_CONTENT_BUCKET).getPublicUrl(storagePath)
-  return data.publicUrl || storagePath
+  return storagePath
 }
 
 export async function listAdminCourses(): Promise<AcademyCourse[]> {
@@ -138,6 +141,8 @@ export async function createLesson(values: {
   content_type: AcademyLesson['content_type']
   content?: string | null
   storage_path?: string | null
+  video_provider?: AcademyVideoProvider
+  video_external_id?: string | null
   duration_seconds?: number | null
   sort_order?: number
   is_published?: boolean
@@ -145,7 +150,7 @@ export async function createLesson(values: {
 }) {
   const { data, error } = await supabase
     .from('academy_lessons')
-    .insert({ ...values, metadata: (values.metadata ?? {}) as Json })
+    .insert({ ...values, metadata: (values.metadata ?? {}) as NonNullable<Json> })
     .select()
     .single()
   if (error) throw error
@@ -161,6 +166,8 @@ export async function updateLesson(
     content_type: AcademyLesson['content_type']
     content: string | null
     storage_path: string | null
+    video_provider: AcademyVideoProvider
+    video_external_id: string | null
     duration_seconds: number | null
     sort_order: number
     is_published: boolean
@@ -341,6 +348,8 @@ export async function createContent(values: {
   content_type: LarsanaPillContent['content_type']
   content?: string | null
   storage_path?: string | null
+  video_provider?: AcademyVideoProvider
+  video_external_id?: string | null
   duration_seconds?: number | null
   sort_order?: number
   is_published?: boolean
@@ -348,7 +357,7 @@ export async function createContent(values: {
 }) {
   const { data, error } = await supabase
     .from('larsanapill_contents')
-    .insert({ ...values, metadata: (values.metadata ?? {}) as Json })
+    .insert({ ...values, metadata: (values.metadata ?? {}) as NonNullable<Json> })
     .select()
     .single()
   if (error) throw error
@@ -364,6 +373,8 @@ export async function updateContent(
     content_type: LarsanaPillContent['content_type']
     content: string | null
     storage_path: string | null
+    video_provider: AcademyVideoProvider
+    video_external_id: string | null
     duration_seconds: number | null
     sort_order: number
     is_published: boolean

@@ -6,9 +6,14 @@ import { Form } from '@/components/ui/form'
 import { FormActions } from '@/components/crud/FormActions'
 import { useCrudMutation } from '@/hooks/useCrudMutation'
 import { sanitizeRichText } from '@/lib/sanitize'
+import {
+  buildYouTubeWatchUrl,
+  extractYouTubeVideoId,
+  normalizeAcademyStoragePath,
+} from '@/lib/youtube'
 import { contentFormSchema, type ContentFormValues } from '@/schemas/academy'
 import { createContent, larsanapillAdminKeys, updateContent } from '@/services/academyAdmin'
-import type { ExerciseStep, LarsanaPillContent } from '@/types/academy'
+import type { AcademyVideoProvider, ExerciseStep, LarsanaPillContent } from '@/types/academy'
 import { AcademyContentFormFields } from './AcademyContentFormFields'
 import type { QuizQuestionForm } from './QuizQuestionsEditor'
 
@@ -51,9 +56,11 @@ export function ContentFormModal({ open, onOpenChange, categoryId, content }: Co
       slug: '',
       title: '',
       description: '',
-      content_type: 'richtext',
+      content_type: 'video',
       content: '',
       storage_path: null,
+      video_provider: 'youtube',
+      youtube_url: '',
       duration_seconds: null,
       sort_order: 0,
       is_published: false,
@@ -64,13 +71,25 @@ export function ContentFormModal({ open, onOpenChange, categoryId, content }: Co
 
   useEffect(() => {
     if (open && content) {
+      const initialProvider: AcademyVideoProvider =
+        content.content_type === 'video'
+          ? content.video_provider === 'youtube' || !content.storage_path
+            ? 'youtube'
+            : 'storage'
+          : 'storage'
+
       form.reset({
         slug: content.slug,
         title: content.title,
         description: content.description ?? '',
         content_type: content.content_type,
         content: content.content ?? '',
-        storage_path: content.storage_path,
+        storage_path: normalizeAcademyStoragePath(content.storage_path),
+        video_provider: initialProvider,
+        youtube_url:
+          content.video_provider === 'youtube' && content.video_external_id
+            ? buildYouTubeWatchUrl(content.video_external_id)
+            : '',
         duration_seconds: content.duration_seconds,
         sort_order: content.sort_order,
         is_published: content.is_published,
@@ -83,9 +102,11 @@ export function ContentFormModal({ open, onOpenChange, categoryId, content }: Co
         slug: '',
         title: '',
         description: '',
-        content_type: 'richtext',
+        content_type: 'video',
         content: '',
         storage_path: null,
+        video_provider: 'youtube',
+        youtube_url: '',
         duration_seconds: null,
         sort_order: 0,
         is_published: false,
@@ -100,13 +121,34 @@ export function ContentFormModal({ open, onOpenChange, categoryId, content }: Co
       const metadata: Record<string, unknown> = {}
       if (values.content_type === 'exercise_steps') metadata.steps = steps
       if (values.content_type === 'quiz') metadata.questions = questions
+
+      let videoProvider: AcademyVideoProvider = 'storage'
+      let videoExternalId: string | null = null
+      let storagePath: string | null = null
+
+      if (values.content_type === 'video') {
+        if (values.video_provider === 'youtube') {
+          const parsedId = extractYouTubeVideoId(values.youtube_url)
+          if (parsedId) {
+            videoProvider = 'youtube'
+            videoExternalId = parsedId
+          }
+        } else {
+          storagePath = normalizeAcademyStoragePath(values.storage_path)
+        }
+      } else if (values.content_type === 'pdf' || values.content_type === 'ebook') {
+        storagePath = normalizeAcademyStoragePath(values.storage_path)
+      }
+
       const payload = {
         slug: values.slug,
         title: values.title,
         description: values.description,
         content_type: values.content_type,
         content: values.content_type === 'richtext' && values.content ? sanitizeRichText(values.content) : values.content,
-        storage_path: values.storage_path,
+        storage_path: storagePath,
+        video_provider: videoProvider,
+        video_external_id: videoExternalId,
         duration_seconds: values.duration_seconds,
         sort_order: values.sort_order,
         is_published: values.is_published,
@@ -145,6 +187,7 @@ export function ContentFormModal({ open, onOpenChange, categoryId, content }: Co
               questions={questions}
               onQuestionsChange={setQuestions}
               publishedLabel="Publicado"
+              initialVideoExternalId={content?.video_external_id ?? null}
             />
           </div>
           <div className="shrink-0 border-t border-border pt-4 mt-4">

@@ -106,7 +106,31 @@ export function AcademyCourseDetailPage() {
       {
         key: 'type',
         header: 'Tipo',
-        cell: (r: AcademyLesson) => r.content_type,
+        cell: (r: AcademyLesson) => {
+          if (r.content_type !== 'video') return r.content_type
+          if (r.video_provider === 'youtube' && r.video_external_id) {
+            return (
+              <span className="inline-flex items-center gap-1.5">
+                <span>video</span>
+                <Badge variant="outline" className="text-[10px]">YouTube</Badge>
+              </span>
+            )
+          }
+          if (r.storage_path) {
+            return (
+              <span className="inline-flex items-center gap-1.5">
+                <span>video</span>
+                <Badge variant="outline" className="text-[10px]">Arquivo</Badge>
+              </span>
+            )
+          }
+          return (
+            <span className="inline-flex items-center gap-1.5">
+              <span>video</span>
+              <Badge variant="muted" className="text-[10px]">Sem mídia</Badge>
+            </span>
+          )
+        },
       },
       {
         key: 'status',

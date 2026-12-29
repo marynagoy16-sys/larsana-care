@@ -1,6 +1,7 @@
 export type AcademyGateTarget = 'demands' | 'credenciamento_ativo' | 'paciente_p1' | 'paciente_pagamento'
 export type AcademyGatePreset = 'optional' | 'soft_m1m3' | 'full_m1m5' | 'demands_m5_only' | 'credenciamento_m5' | 'phil_onboarding' | 'custom'
 export type AcademyContentType = 'video' | 'pdf' | 'richtext' | 'quiz' | 'exercise_steps' | 'ebook'
+export type AcademyVideoProvider = 'storage' | 'youtube'
 export type AcademyEnrollmentStatus = 'not_started' | 'in_progress' | 'completed'
 export type AcademyRequirementType = 'full_course' | 'modules' | 'lessons' | 'none'
 
@@ -35,6 +36,8 @@ export interface AcademyLesson {
   content_type: AcademyContentType
   content: string | null
   storage_path: string | null
+  video_provider: AcademyVideoProvider
+  video_external_id: string | null
   duration_seconds: number | null
   sort_order: number
   is_published: boolean
@@ -117,6 +120,8 @@ export interface LarsanaPillContent {
   content_type: AcademyContentType
   content: string | null
   storage_path: string | null
+  video_provider: AcademyVideoProvider
+  video_external_id: string | null
   duration_seconds: number | null
   sort_order: number
   is_published: boolean

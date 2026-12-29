@@ -1,14 +1,31 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Award, Download } from 'lucide-react'
+import { Award, Download, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { PageSkeleton } from '@/components/shared/PageSkeleton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { openExternalUrl } from '@/lib/native'
 import { supabase } from '@/lib/supabase'
 import { getProfessionalId } from '@/services/academy'
+import { getAcademyMediaSignedUrl } from '@/services/academyMedia'
 import { edgeFunctions } from '@/services/edgeFunctions'
 import { formatDateTime } from '@/lib/formatters'
 
 export function AcademyCertificatesPage() {
+  const [openingId, setOpeningId] = useState<string | null>(null)
+
+  const handleOpenCertificate = async (certId: string, storagePath: string) => {
+    setOpeningId(certId)
+    try {
+      const signedUrl = await getAcademyMediaSignedUrl(storagePath)
+      await openExternalUrl(signedUrl)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Não foi possível abrir o certificado.')
+    } finally {
+      setOpeningId(null)
+    }
+  }
   const { data: professionalId } = useQuery({
     queryKey: ['pp', 'professional-id'],
     queryFn: getProfessionalId,
@@ -82,10 +99,20 @@ export function AcademyCertificatesPage() {
                 </div>
               </div>
               {cert.storage_path && (
-                <Button variant="outline" size="sm" className="rounded-full" asChild>
-                  <a href={cert.storage_path} target="_blank" rel="noopener noreferrer">
-                    <Download className="mr-1 h-4 w-4" /> PDF
-                  </a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  disabled={openingId === cert.id}
+                  onClick={() => void handleOpenCertificate(cert.id, cert.storage_path!)}
+                >
+                  {openingId === cert.id ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="mr-1 h-4 w-4" />
+                  )}
+                  PDF
                 </Button>
               )}
             </CardContent>

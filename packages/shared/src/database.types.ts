@@ -1311,6 +1311,7 @@ export type Database = {
           completed_at: string | null
           content_id: string
           id: string
+          last_position_seconds: number
           patient_id: string
           progress_percent: number
           updated_at: string
@@ -1319,6 +1320,7 @@ export type Database = {
           completed_at?: string | null
           content_id: string
           id?: string
+          last_position_seconds?: number
           patient_id: string
           progress_percent?: number
           updated_at?: string
@@ -1327,6 +1329,7 @@ export type Database = {
           completed_at?: string | null
           content_id?: string
           id?: string
+          last_position_seconds?: number
           patient_id?: string
           progress_percent?: number
           updated_at?: string
@@ -1371,6 +1374,8 @@ export type Database = {
           storage_path: string | null
           title: string
           updated_at: string
+          video_external_id: string | null
+          video_provider: string
         }
         Insert: {
           category_id: string
@@ -1387,6 +1392,8 @@ export type Database = {
           storage_path?: string | null
           title: string
           updated_at?: string
+          video_external_id?: string | null
+          video_provider?: string
         }
         Update: {
           category_id?: string
@@ -1403,6 +1410,8 @@ export type Database = {
           storage_path?: string | null
           title?: string
           updated_at?: string
+          video_external_id?: string | null
+          video_provider?: string
         }
         Relationships: [
           {

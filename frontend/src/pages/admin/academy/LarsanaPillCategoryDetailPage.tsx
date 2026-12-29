@@ -188,7 +188,36 @@ export function LarsanaPillCategoryDetailPage() {
                 emptyMessage="Nenhum conteúdo nesta categoria."
                 columns={[
                   { key: 'title', header: 'Título', mobilePrimary: true, cell: (r) => String((r as unknown as LarsanaPillContent).title) },
-                  { key: 'type', header: 'Tipo', cell: (r) => String((r as unknown as LarsanaPillContent).content_type) },
+                  {
+                    key: 'type',
+                    header: 'Tipo',
+                    cell: (r) => {
+                      const c = r as unknown as LarsanaPillContent
+                      if (c.content_type !== 'video') return String(c.content_type)
+                      if (c.video_provider === 'youtube' && c.video_external_id) {
+                        return (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>video</span>
+                            <Badge variant="outline" className="text-[10px]">YouTube</Badge>
+                          </span>
+                        )
+                      }
+                      if (c.storage_path) {
+                        return (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>video</span>
+                            <Badge variant="outline" className="text-[10px]">Arquivo</Badge>
+                          </span>
+                        )
+                      }
+                      return (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>video</span>
+                          <Badge variant="muted" className="text-[10px]">Sem mídia</Badge>
+                        </span>
+                      )
+                    },
+                  },
                   {
                     key: 'status',
                     header: 'Status',

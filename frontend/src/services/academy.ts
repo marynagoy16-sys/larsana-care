@@ -116,6 +116,41 @@ export async function getEnrollmentProgress(enrollmentId: string): Promise<Acade
   return (data ?? []) as AcademyLessonProgress[]
 }
 
+export async function getLessonProgress(
+  enrollmentId: string,
+  lessonId: string,
+): Promise<AcademyLessonProgress | null> {
+  const { data, error } = await supabase
+    .from('academy_lesson_progress')
+    .select('*')
+    .eq('enrollment_id', enrollmentId)
+    .eq('lesson_id', lessonId)
+    .maybeSingle()
+  if (error) throw error
+  return data as AcademyLessonProgress | null
+}
+
+export async function saveLessonProgress(
+  enrollmentId: string,
+  lessonId: string,
+  progressPercent: number,
+  lastPositionSeconds: number,
+): Promise<void> {
+  const clampedPercent = Math.max(0, Math.min(100, Math.round(progressPercent)))
+  const safePosition = Math.max(0, Math.floor(lastPositionSeconds))
+  const { error } = await supabase.from('academy_lesson_progress').upsert(
+    {
+      enrollment_id: enrollmentId,
+      lesson_id: lessonId,
+      progress_percent: clampedPercent,
+      last_position_seconds: safePosition,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'enrollment_id,lesson_id' },
+  )
+  if (error) throw error
+}
+
 export async function markLessonComplete(
   enrollmentId: string,
   lessonId: string,
@@ -126,7 +161,7 @@ export async function markLessonComplete(
       enrollment_id: enrollmentId,
       lesson_id: lessonId,
       progress_percent: 100,
-      last_position_seconds: lastPositionSeconds,
+      last_position_seconds: Math.max(0, Math.floor(lastPositionSeconds)),
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },
@@ -148,7 +183,7 @@ export async function submitQuizResponse(
       lesson_id: lessonId,
       score,
       passed,
-      answers: answers as Json,
+      answers: answers as NonNullable<Json>,
       submitted_at: new Date().toISOString(),
     },
     { onConflict: 'lesson_id,professional_id' },
@@ -340,7 +375,7 @@ export async function applyGatePreset(
   await supabase.from('academy_gate_rules_log').insert({
     preset,
     previous_config: previous as unknown as Json,
-    new_config: { preset, courseId } as unknown as Json,
+    new_config: { preset, courseId } as unknown as NonNullable<Json>,
     changed_by: userId,
   })
 }
