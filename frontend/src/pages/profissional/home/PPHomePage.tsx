@@ -1,11 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useMemo, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, ClipboardList, MapPin, Trophy } from 'lucide-react'
 import { HomeAcademyBanner } from '@/components/profissional/home/HomeAcademyBanner'
 import { HomeDayKpiRow } from '@/components/profissional/home/HomeDayKpiRow'
 import { HomePendingEvolutionsList } from '@/components/profissional/home/HomePendingEvolutionsList'
 import { HomeSessionCard } from '@/components/profissional/home/HomeSessionCard'
+import { HomeUrgentNotificationsCard } from '@/components/profissional/home/HomeUrgentNotificationsCard'
 import { CrudScrollPageLayout } from '@/components/crud/list-page/CrudScrollPageLayout'
 import { CrudListPageSkeleton } from '@/components/crud/list-page/CrudListSkeleton'
 import { CascadeItem, CascadeReveal } from '@/components/motion/CascadeReveal'
@@ -38,6 +39,13 @@ import {
   listUpcomingAgendaSessions,
   ppAgendaQueryKeys,
 } from '@/services/ppAgenda'
+import {
+  listUnreadPpUrgentNotifications,
+  markNotificationRead,
+  notificationsQueryKeys,
+  resolvePpNotificationHref,
+  type AppNotificationRow,
+} from '@/services/notifications'
 import { getCurrentProfessional } from '@/services/professionals'
 import {
   getProfessionalPointsProfile,
@@ -186,6 +194,7 @@ function HomeOpportunitiesCard({
 
 export function PPHomePage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const today = useMemo(() => {
     const d = new Date()
@@ -217,6 +226,29 @@ export function PPHomePage() {
     queryKey: ppEvolutionsQueryKeys.pending,
     queryFn: listPendingEvolutionsForPp,
   })
+
+  const urgentNotificationsQuery = useQuery({
+    queryKey: notificationsQueryKeys.ppUrgent,
+    queryFn: () => listUnreadPpUrgentNotifications(6),
+    refetchInterval: 30_000,
+  })
+
+  const markNotificationReadMutation = useMutation({
+    mutationFn: markNotificationRead,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: notificationsQueryKeys.ppUrgent })
+      void queryClient.invalidateQueries({ queryKey: notificationsQueryKeys.unreadCount })
+      void queryClient.invalidateQueries({ queryKey: ['pp', 'notifications'] })
+    },
+  })
+
+  const handleOpenUrgentNotification = (notification: AppNotificationRow) => {
+    const href = resolvePpNotificationHref(notification)
+    if (!notification.read_at) {
+      markNotificationReadMutation.mutate(notification.id)
+    }
+    if (href) navigate(href)
+  }
 
   const { data: professional } = useQuery({
     queryKey: ['pp', 'current_professional'],
@@ -254,6 +286,7 @@ export function PPHomePage() {
   const demands = demandsQuery.data?.data ?? []
   const pendingEvolutions = pendingEvolutionsQuery.data?.data ?? []
   const pendingEvolutionsCount = pendingEvolutionsQuery.data?.count ?? 0
+  const urgentNotifications = urgentNotificationsQuery.data ?? []
 
   const mapFallbackCenter = useMemo(() => {
     const points = demands
@@ -324,6 +357,16 @@ export function PPHomePage() {
 
       <CrudScrollPageLayout>
         <CascadeReveal className="w-full space-y-5 pb-6 lg:max-w-none lg:space-y-6 lg:pb-8">
+          {urgentNotifications.length > 0 ? (
+            <CascadeItem>
+              <HomeUrgentNotificationsCard
+                notifications={urgentNotifications}
+                onOpen={handleOpenUrgentNotification}
+                onMarkRead={(id) => markNotificationReadMutation.mutate(id)}
+              />
+            </CascadeItem>
+          ) : null}
+
           <CascadeItem className="hidden lg:block">
             <HomeDayKpiRow
               summary={daySummary}

@@ -27,6 +27,7 @@ import { PageHeaderProvider } from '@/contexts/PageHeaderContext'
 import { ImmersiveLayoutProvider, useImmersiveLayout } from '@/contexts/ImmersiveLayoutContext'
 import { PatientSwitcherBar } from '@/components/paciente/PatientSwitcherBar'
 import { useBottomNavAutoHide } from '@/hooks/useBottomNavAutoHide'
+import { usePpNotificationAlert } from '@/hooks/usePpNotificationAlert'
 import type { UserRole } from '@/types/auth'
 import { setAppViewportLock } from '@/lib/mobileKeyboardViewport'
 import { cn } from '@/lib/utils'
@@ -76,6 +77,7 @@ function AppShellContent({
   const showMobileHeader = !immersive && !hideShellHeader && isMobile
 
   useBottomNavAutoHide(scrollRef, showNav && isMobile && !lockScroll)
+  usePpNotificationAlert(variant === 'profissional')
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023px)')

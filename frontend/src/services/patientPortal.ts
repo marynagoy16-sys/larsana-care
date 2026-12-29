@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { hasCycleStartedFirstTherapy } from '@/lib/cycleProgress'
 import { getPatientServiceStatus } from '@/services/patientServiceRequest'
 import type { PatientServiceDemand } from '@/services/patientServiceRequest'
 
@@ -30,6 +31,7 @@ export type ActiveCycleSummary = {
   payment_status: string
   payment_timing: 'antecipado' | 'pos_ciclo'
   completedSessions: number
+  hasStartedFirstTherapy: boolean
   professionalName: string | null
   nextSessionAt: string | null
 }
@@ -221,18 +223,11 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
     ) ?? null
 
   if (cycleRow) {
-    let completedSessionsQuery = supabase
-      .from('care_sessions')
-      .select('id', { count: 'exact', head: true })
-      .eq('cycle_id', cycleRow.id)
-      .eq('status', 'realizada')
-
-    if (cycleRow.cycle_number === 1) {
-      completedSessionsQuery = completedSessionsQuery.eq('is_assessment_session', false)
-    }
-
     const [sessionsResult, nextSessionResult] = await Promise.all([
-      completedSessionsQuery,
+      supabase
+        .from('care_sessions')
+        .select('status, is_assessment_session, check_in_at')
+        .eq('cycle_id', cycleRow.id),
       supabase
         .from('care_sessions')
         .select(
@@ -250,6 +245,15 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
     if (sessionsResult.error) throw sessionsResult.error
     if (nextSessionResult.error) throw nextSessionResult.error
 
+    const cycleSessions = (sessionsResult.data ?? []) as Array<{
+      status: string
+      is_assessment_session: boolean
+      check_in_at: string | null
+    }>
+    const completedSessions = cycleSessions.filter(
+      (s) => s.status === 'realizada' && !(cycleRow.cycle_number === 1 && s.is_assessment_session),
+    ).length
+
     const nextSession = nextSessionResult.data as {
       scheduled_at: string
       professionals: { full_name: string } | null
@@ -262,7 +266,8 @@ export async function getPatientHomeContext(patientId: string): Promise<Omit<Pat
       status: cycleRow.status,
       payment_status: cycleRow.payment_status,
       payment_timing: cycleRow.payment_timing ?? 'pos_ciclo',
-      completedSessions: sessionsResult.count ?? 0,
+      completedSessions,
+      hasStartedFirstTherapy: hasCycleStartedFirstTherapy(cycleSessions),
       professionalName:
         cycleRow.professionals?.full_name ?? nextSession?.professionals?.full_name ?? null,
       nextSessionAt: nextSession?.scheduled_at ?? null,

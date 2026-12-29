@@ -152,8 +152,8 @@ export default function PropostaScreen() {
                   ) : null}
                   <Text className="text-xs text-muted-foreground mt-0.5">
                     {chosenPaymentTiming === 'pos_ciclo'
-                      ? 'Pagamento ao final do ciclo via PIX ou boleto'
-                      : 'Pagamento no início do ciclo via PIX ou boleto'}
+                      ? 'Pagamento ao final do ciclo via PIX ou boleto (vencimento em 7 dias úteis)'
+                      : 'Pagamento no início do ciclo via PIX ou boleto (desconto válido antes da 1ª terapia)'}
                   </Text>
                 </View>
               ) : null}
@@ -183,7 +183,7 @@ export default function PropostaScreen() {
                   </View>
                   <Text className="text-base font-bold text-foreground">{formatCurrency(earlyTotalCents)}</Text>
                   <Text className="text-xs text-muted-foreground">
-                    Pague agora via PIX ou boleto{earlyDiscountCents > 0 ? ` e economize ${formatCurrency(earlyDiscountCents)}` : ''}.
+                    Pague antes da 1ª terapia via PIX ou boleto{earlyDiscountCents > 0 ? ` e economize ${formatCurrency(earlyDiscountCents)}` : ''}.
                   </Text>
                 </Pressable>
                 <Pressable
@@ -193,7 +193,7 @@ export default function PropostaScreen() {
                   <Text className="font-semibold text-sm">No final do ciclo</Text>
                   <Text className="text-base font-bold text-foreground">{formatCurrency(selectedOption.total_amount_cents)}</Text>
                   <Text className="text-xs text-muted-foreground">
-                    Inicie o tratamento agora e pague em até 7 dias após concluir as sessões.
+                    Inicie o tratamento agora e pague em até 7 dias úteis após concluir as sessões (ou durante o ciclo pelo valor integral).
                   </Text>
                 </Pressable>
               </View>

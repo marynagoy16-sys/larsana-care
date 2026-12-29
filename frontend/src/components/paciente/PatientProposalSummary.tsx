@@ -106,8 +106,8 @@ export function PatientProposalSummary({
             ) : null}
             <p className="text-xs text-muted-foreground mt-0.5">
               {effectiveTiming === 'pos_ciclo'
-                ? 'Pagamento ao final do ciclo via PIX ou boleto (vencimento em 7 dias após concluir as sessões)'
-                : 'Pagamento no início do ciclo via PIX ou boleto'}
+                ? 'Pagamento ao final do ciclo via PIX ou boleto (vencimento em 7 dias úteis após concluir as sessões)'
+                : 'Pagamento no início do ciclo via PIX ou boleto (desconto válido antes da 1ª terapia)'}
             </p>
           </div>
         ) : null}

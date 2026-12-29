@@ -81,6 +81,7 @@ export function CyclesListPage() {
         queryKey={['care_cycles']}
         queryFn={() => listCareCycles()}
         onRowClick={(r) => navigate(`/admin/ciclos/${r.id}`)}
+        getMobileAvatarLabel={(r) => r.patient_name}
         columns={columns}
         buildStats={buildStats}
         getSearchText={getCareCycleSearchText}

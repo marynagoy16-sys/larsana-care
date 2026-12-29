@@ -3,6 +3,7 @@ import {
   cycleCompositionLabel,
   cycleTherapyProgress,
   cycleTherapyTotal,
+  hasCycleStartedFirstTherapy,
   sessionDisplayLabel,
 } from './cycleProgress'
 
@@ -34,5 +35,34 @@ describe('cycleProgress', () => {
     expect(sessionDisplayLabel(1, 8, false)).toBe('Terapia 7')
     expect(sessionDisplayLabel(2, 1, false)).toBe('Terapia 1')
     expect(sessionDisplayLabel(2, 8, false)).toBe('Terapia 8')
+  })
+
+  it('detects whether the first non-assessment therapy has started', () => {
+    expect(
+      hasCycleStartedFirstTherapy([
+        { is_assessment_session: true, status: 'realizada', check_in_at: '2026-12-23T14:00:00Z' },
+        { is_assessment_session: false, status: 'prevista', check_in_at: null },
+      ]),
+    ).toBe(false)
+
+    expect(
+      hasCycleStartedFirstTherapy([
+        { is_assessment_session: true, status: 'realizada', check_in_at: '2026-12-23T14:00:00Z' },
+        { is_assessment_session: false, status: 'prevista', check_in_at: '2026-12-28T16:00:00Z' },
+      ]),
+    ).toBe(true)
+
+    expect(
+      hasCycleStartedFirstTherapy([
+        { isAssessment: true, status: 'realizada' },
+        { isAssessment: false, status: 'realizada' },
+      ]),
+    ).toBe(true)
+
+    expect(
+      hasCycleStartedFirstTherapy([
+        { isAssessment: false, status: 'remarcada', check_in_at: null },
+      ]),
+    ).toBe(false)
   })
 })

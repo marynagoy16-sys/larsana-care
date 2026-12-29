@@ -84,12 +84,24 @@ export function PacientePagamentosPage() {
             <EarlyCyclePaymentCard
               key={cycle.id}
               title={`Ciclo #${cycle.cycle_number} — pagamento ao final do ciclo`}
+              discountEligible={!cycle.hasStartedFirstTherapy}
               description={
-                <>
-                  A cobrança será gerada automaticamente após a última terapia ({progress.done}/
-                  {progress.total} concluídas). Se preferir, pague agora com{' '}
-                  <strong>5% de desconto</strong>.
-                </>
+                cycle.hasStartedFirstTherapy ? (
+                  <>
+                    A cobrança será gerada automaticamente após a última terapia ({progress.done}/
+                    {progress.total} concluídas), com vencimento em <strong>7 dias úteis</strong>.
+                    Como a 1ª terapia já foi iniciada, você também pode pagar durante o ciclo pelo{' '}
+                    <strong>valor integral</strong> (o desconto de 5% vale apenas até o início da 1ª
+                    terapia).
+                  </>
+                ) : (
+                  <>
+                    A cobrança será gerada automaticamente após a última terapia ({progress.done}/
+                    {progress.total} concluídas), com vencimento em <strong>7 dias úteis</strong>.
+                    Se preferir, pague antes do início da 1ª terapia com{' '}
+                    <strong>5% de desconto</strong>.
+                  </>
+                )
               }
               isPending={payEarlyMutation.isPending}
               onConfirm={() => payEarlyMutation.mutate(cycle.id)}

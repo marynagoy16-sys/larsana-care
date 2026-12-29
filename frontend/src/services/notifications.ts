@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase'
 
 export const notificationsQueryKeys = {
   unreadCount: ['notifications', 'unread-count'] as const,
+  ppUrgent: ['notifications', 'pp-urgent'] as const,
 }
 
 export async function getUnreadNotificationsCount(): Promise<number> {
@@ -31,6 +32,41 @@ export type AppNotificationRow = {
   payload: Record<string, unknown> | null
   read_at: string | null
   created_at: string | null
+}
+
+const PP_URGENT_NOTIFICATION_TYPES = new Set([
+  'remarcacao',
+  'remarcacao_pendente_aceite',
+  'agendamento',
+  'agendamento_confirmado',
+  'sub_oferta',
+  'sub_confirmado',
+  'sub_recusado',
+  'prontuario_alerta',
+  'avaliacao_resposta',
+])
+
+export function isPpUrgentNotification(
+  notification: Pick<AppNotificationRow, 'type' | 'title'>,
+): boolean {
+  const type = notification.type ?? ''
+  if (PP_URGENT_NOTIFICATION_TYPES.has(type)) return true
+  const title = String(notification.title ?? '')
+  return /remarca|hor[aá]rio|confirm|urgente/i.test(title)
+}
+
+export async function listUnreadPpUrgentNotifications(limit = 6): Promise<AppNotificationRow[]> {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('id, title, body, type, payload, read_at, created_at')
+    .is('read_at', null)
+    .order('created_at', { ascending: false })
+    .limit(25)
+
+  if (error) throw error
+  return ((data ?? []) as AppNotificationRow[])
+    .filter((row) => isPpUrgentNotification(row))
+    .slice(0, limit)
 }
 
 export function resolvePpNotificationHref(

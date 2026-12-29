@@ -325,7 +325,9 @@ export function PPPacienteDetailPage() {
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {pendingScheduleDemand.demand_type === 'continuidade'
-                    ? 'O paciente confirmou o pagamento. Envie opções de horário para a primeira terapia do ciclo.'
+                    ? patient.latest_cycle_payment_status === 'pago'
+                      ? 'O paciente confirmou o pagamento. Envie opções de horário para a primeira terapia do ciclo.'
+                      : 'O paciente aceitou a proposta e o ciclo está liberado (pagamento ao final do ciclo). Envie opções de horário para a primeira terapia.'
                     : 'Você assumiu este paciente, mas ainda não enviou opções de horário para a família confirmar.'}
                 </p>
                 <Button

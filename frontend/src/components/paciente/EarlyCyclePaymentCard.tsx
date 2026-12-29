@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { CreditCard, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/formatters'
 type EarlyCyclePaymentCardProps = {
   title: string
   description: React.ReactNode
+  discountEligible: boolean
   isPending: boolean
   onConfirm: () => void
 }
@@ -23,6 +24,7 @@ type EarlyCyclePaymentCardProps = {
 export function EarlyCyclePaymentCard({
   title,
   description,
+  discountEligible,
   isPending,
   onConfirm,
 }: EarlyCyclePaymentCardProps) {
@@ -34,7 +36,11 @@ export function EarlyCyclePaymentCard({
       <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
         <div className="flex items-start gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
-            <Sparkles size={18} className="text-primary" />
+            {discountEligible ? (
+              <Sparkles size={18} className="text-primary" />
+            ) : (
+              <CreditCard size={18} className="text-primary" />
+            )}
           </div>
           <div className="min-w-0 flex-1 space-y-2.5">
             <div>
@@ -49,7 +55,11 @@ export function EarlyCyclePaymentCard({
               disabled={isPending}
               onClick={() => setConfirmOpen(true)}
             >
-              {isPending ? 'Gerando cobrança…' : 'Pagar agora com 5% de desconto'}
+              {isPending
+                ? 'Gerando cobrança…'
+                : discountEligible
+                  ? 'Pagar antes da 1ª terapia com 5% OFF'
+                  : 'Pagar ciclo agora (valor integral)'}
             </Button>
           </div>
         </div>
@@ -58,18 +68,40 @@ export function EarlyCyclePaymentCard({
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar pagamento antecipado?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {discountEligible
+                ? 'Confirmar pagamento antecipado?'
+                : 'Confirmar pagamento durante o ciclo?'}
+            </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <p>
-                  Ao confirmar, será gerada uma cobrança com <strong>5% de desconto</strong> e{' '}
-                  <strong>vencimento para hoje ({todayLabel})</strong>.
-                </p>
-                <p>
-                  Lembrando que, após gerar, o pagamento deverá ser efetuado ainda hoje via PIX ou
-                  boleto. Se preferir não pagar agora, basta voltar e continuar com o pagamento
-                  normal ao final do ciclo.
-                </p>
+                {discountEligible ? (
+                  <>
+                    <p>
+                      Ao confirmar, será gerada uma cobrança com <strong>5% de desconto</strong>{' '}
+                      (válido até o início da 1ª terapia) e{' '}
+                      <strong>vencimento para hoje ({todayLabel})</strong>.
+                    </p>
+                    <p>
+                      Lembrando que, após gerar, o pagamento deverá ser efetuado ainda hoje via PIX
+                      ou boleto. Se preferir não pagar agora, basta voltar e pagar durante o ciclo
+                      (valor integral) ou ao final com vencimento em <strong>7 dias úteis</strong>.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Como a 1ª terapia do ciclo já foi iniciada, esta cobrança será gerada pelo{' '}
+                      <strong>valor integral</strong> (sem o desconto de 5% do início) e com{' '}
+                      <strong>vencimento para hoje ({todayLabel})</strong>.
+                    </p>
+                    <p>
+                      Lembrando que, após gerar, o pagamento deverá ser efetuado ainda hoje via PIX
+                      ou boleto. Se preferir, basta voltar e aguardar a cobrança automática ao final
+                      do ciclo com vencimento em <strong>7 dias úteis</strong>.
+                    </p>
+                  </>
+                )}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>

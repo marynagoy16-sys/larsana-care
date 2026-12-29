@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { MoreVertical } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
@@ -49,9 +49,20 @@ function resolveColumn<T>(columns: MobileColumn<T>[], flag: keyof MobileColumn<T
   return columns.find((c) => c[flag] === true)
 }
 
+function extractPlainText(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(extractPlainText).join(' ')
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractPlainText(node.props.children)
+  }
+  return ''
+}
+
 function getInitials(label: string) {
   return label
-    .split(' ')
+    .trim()
+    .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
@@ -97,7 +108,9 @@ export function DataTableMobileCards<T>({
       {data.map((row) => {
         const rowId = getRowId?.(row) ?? getRowKey(row)
         const isSelected = selectedIds?.has(rowId)
-        const avatarText = getAvatarLabel?.(row) ?? (primaryCol ? String(primaryCol.cell(row)).replace(/<[^>]*>/g, '') : '')
+        const avatarText =
+          getAvatarLabel?.(row) ??
+          (primaryCol ? extractPlainText(primaryCol.cell(row)).replace(/<[^>]*>/g, '') : '')
 
         if (variant === 'compact') {
           return (

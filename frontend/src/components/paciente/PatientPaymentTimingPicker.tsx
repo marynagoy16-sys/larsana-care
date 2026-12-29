@@ -87,7 +87,7 @@ export function PatientPaymentTimingPicker({
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
             {hasDiscount
-              ? `Pague agora via PIX ou boleto e economize ${formatCurrency(discountCents)}.`
+              ? `Pague antes da 1ª terapia via PIX ou boleto e economize ${formatCurrency(discountCents)}.`
               : 'Pague agora via PIX ou boleto para iniciar o tratamento.'}
           </p>
         </button>
@@ -107,7 +107,8 @@ export function PatientPaymentTimingPicker({
             {formatCurrency(option.total_amount_cents)}
           </span>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Inicie o tratamento agora e pague em até 7 dias após concluir as sessões.
+            Inicie o tratamento agora e pague em até 7 dias úteis após concluir as sessões (ou
+            durante o ciclo pelo valor integral).
           </p>
         </button>
       </div>

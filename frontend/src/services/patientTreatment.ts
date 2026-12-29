@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { hasCycleStartedFirstTherapy } from '@/lib/cycleProgress'
 
 export type PatientCycleSummary = {
   id: string
@@ -8,6 +9,7 @@ export type PatientCycleSummary = {
   payment_timing: 'antecipado' | 'pos_ciclo'
   session_count: number
   completedSessions: number
+  hasStartedFirstTherapy: boolean
   professionalName: string | null
   nextSessionAt: string | null
   pendingChargeId: string | null
@@ -38,6 +40,7 @@ export type PatientCycleDetail = {
   session_unit_price_cents: number
   total_amount_cents: number
   completedSessions: number
+  hasStartedFirstTherapy: boolean
   professionalName: string | null
   pendingChargeId: string | null
   sessions: PatientCycleSession[]
@@ -51,7 +54,12 @@ type CycleListRow = {
   payment_timing: 'antecipado' | 'pos_ciclo' | null
   session_count: number
   professionals: { full_name: string } | null
-  care_sessions: Array<{ status: string; scheduled_at: string | null; is_assessment_session: boolean }> | null
+  care_sessions: Array<{
+    status: string
+    scheduled_at: string | null
+    is_assessment_session: boolean
+    check_in_at: string | null
+  }> | null
 }
 
 type CycleDetailRow = {
@@ -71,6 +79,7 @@ type CycleDetailRow = {
     scheduled_at: string | null
     status: string
     is_assessment_session: boolean
+    check_in_at: string | null
     professionals: { full_name: string } | null
   }> | null
 }
@@ -100,6 +109,7 @@ function summarizeCycle(row: CycleListRow, pendingChargeId: string | null): Pati
     payment_timing: row.payment_timing ?? 'pos_ciclo',
     session_count: row.session_count,
     completedSessions,
+    hasStartedFirstTherapy: hasCycleStartedFirstTherapy(sessions),
     professionalName: row.professionals?.full_name ?? null,
     nextSessionAt,
     pendingChargeId,
@@ -143,7 +153,7 @@ export async function loadPatientTreatmentPage(
     .select(
       `id, cycle_number, status, payment_status, payment_timing, session_count,
     professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
-    care_sessions ( status, scheduled_at, is_assessment_session )`,
+    care_sessions ( status, scheduled_at, is_assessment_session, check_in_at )`,
     )
     .neq('status', 'rascunho')
 
@@ -180,7 +190,7 @@ export async function loadPatientCycleDetail(cycleId: string): Promise<PatientCy
         session_unit_price_cents, total_amount_cents,
       professionals:professionals!care_cycles_assigned_professional_id_fkey ( full_name ),
       care_sessions (
-        id, session_number, scheduled_at, status, is_assessment_session,
+        id, session_number, scheduled_at, status, is_assessment_session, check_in_at,
         professionals:professionals!care_sessions_professional_id_fkey ( full_name )
       )`,
       )
@@ -211,6 +221,7 @@ export async function loadPatientCycleDetail(cycleId: string): Promise<PatientCy
     completedSessions: sessions.filter(
       (s) => s.status === 'realizada' && !(row.cycle_number === 1 && s.is_assessment_session),
     ).length,
+    hasStartedFirstTherapy: hasCycleStartedFirstTherapy(sessions),
     professionalName: row.professionals?.full_name ?? null,
     pendingChargeId: pendingChargesByCycleId.get(row.id) ?? null,
     sessions: sessions.map((session) => ({

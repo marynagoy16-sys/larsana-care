@@ -27,6 +27,7 @@ export type PayActiveCycleEarlyResult = {
   amount_cents: number
   assessment_credit_cents: number
   early_discount_cents: number
+  discount_eligible?: boolean
   already_existed: boolean
 }
 

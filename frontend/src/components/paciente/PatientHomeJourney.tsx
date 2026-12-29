@@ -77,7 +77,9 @@ export function buildJourneySteps(context: PatientHomeContext): JourneyStep[] {
       description: pendingCharge
         ? 'Pague para liberar as sessões'
         : isPosCicloUnpaid
-          ? 'Pagamento ao final do ciclo (ou antecipe com 5% de desconto)'
+          ? activeCycle.hasStartedFirstTherapy
+            ? 'Pagamento ao final do ciclo (vencimento em 7 dias úteis) ou durante o ciclo no valor integral'
+            : 'Pagamento ao final do ciclo (ou antecipe antes da 1ª terapia com 5% de desconto)'
           : activeCycle
             ? 'Pagamento confirmado'
             : 'Aguardando cobrança',

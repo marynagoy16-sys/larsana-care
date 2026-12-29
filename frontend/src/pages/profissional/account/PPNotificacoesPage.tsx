@@ -52,6 +52,7 @@ export function PPNotificacoesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pp', 'notifications'] })
       queryClient.invalidateQueries({ queryKey: notificationsQueryKeys.unreadCount })
+      queryClient.invalidateQueries({ queryKey: notificationsQueryKeys.ppUrgent })
     },
   })
 
@@ -128,9 +129,14 @@ export function PPNotificacoesPage() {
           },
           {
             key: 'date',
-            header: 'Data',
+            header: 'Detalhes',
             mobileSubtitle: true,
-            cell: (row) => formatDateTime(String(row.created_at ?? '')),
+            cell: (row) => (
+              <span>
+                {row.body ? `${row.body} · ` : ''}
+                {formatDateTime(String(row.created_at ?? ''))}
+              </span>
+            ),
           },
         ]}
       />

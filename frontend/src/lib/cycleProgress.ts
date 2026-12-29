@@ -31,3 +31,31 @@ export function sessionDisplayLabel(
   if (cycleNumber === 1) return `Terapia ${Math.max(sessionNumber - 1, 1)}`
   return `Terapia ${sessionNumber}`
 }
+
+export type CycleSessionStartInfo = {
+  is_assessment_session?: boolean | null
+  isAssessment?: boolean | null
+  status: string
+  check_in_at?: string | null
+}
+
+const STARTED_THERAPY_STATUSES = new Set([
+  'realizada',
+  'falta',
+  'cancelada_sem_justificativa',
+])
+
+/**
+ * Indica se alguma terapia (excluindo a avaliação inicial) já foi iniciada no ciclo.
+ * Espelha `public.cycle_has_first_therapy_started(uuid)` no banco.
+ */
+export function hasCycleStartedFirstTherapy(
+  sessions: ReadonlyArray<CycleSessionStartInfo> | null | undefined,
+): boolean {
+  if (!sessions?.length) return false
+  return sessions.some((session) => {
+    const isAssessment = Boolean(session.is_assessment_session ?? session.isAssessment)
+    if (isAssessment) return false
+    return Boolean(session.check_in_at) || STARTED_THERAPY_STATUSES.has(session.status)
+  })
+}
