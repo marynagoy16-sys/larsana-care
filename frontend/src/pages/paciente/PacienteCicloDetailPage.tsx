@@ -3,16 +3,18 @@ import { supabase } from '@/lib/supabase'
 import { uploadRescheduleCertificate } from '@/services/sessionReschedule'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, CreditCard } from 'lucide-react'
+import { CalendarClock, CreditCard, UserCog } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CycleSessionsProgress } from '@/components/cycles/CycleSessionsProgress'
 import { EarlyCyclePaymentCard } from '@/components/paciente/EarlyCyclePaymentCard'
 import { PatientRescheduleSessionDialog } from '@/components/paciente/PatientRescheduleSessionDialog'
+import { PatientChangeProfessionalDialog } from '@/components/paciente/PatientChangeProfessionalDialog'
 import { PacienteEmptyState, PacienteSubpageShell } from '@/components/paciente/PacienteSubpageShell'
 import { sessionStatusLabels } from '@/constants/labels'
 import { cycleTherapyProgress, sessionDisplayLabel } from '@/lib/cycleProgress'
-import { formatDateTime } from '@/lib/formatters'
+import { formatDate, formatDateTime } from '@/lib/formatters'
+import { getOpenProfessionalChange, patientCareHandoverQueryKeys } from '@/services/patientCareHandover'
 import { payActiveCycleEarly } from '@/services/patientPayments'
 import { loadPatientCycleDetail, patientTreatmentQueryKeys } from '@/services/patientTreatment'
 import { CycleLegalAcceptancePanel } from '@/components/legal/CycleLegalAcceptancePanel'
@@ -43,10 +45,17 @@ export function PacienteCicloDetailPage() {
   const [cancelFile, setCancelFile] = useState<File | null>(null)
   const [cancelError, setCancelError] = useState<string | null>(null)
   const [cancelBusy, setCancelBusy] = useState(false)
+  const [changeProfessionalOpen, setChangeProfessionalOpen] = useState(false)
 
   const { data: cycle, isLoading, refetch } = useQuery({
     queryKey: patientTreatmentQueryKeys.detail(id),
     queryFn: () => loadPatientCycleDetail(id),
+    enabled: !!id,
+  })
+
+  const { data: openProfessionalChange, refetch: refetchOpenChange } = useQuery({
+    queryKey: patientCareHandoverQueryKeys.openChange(id),
+    queryFn: () => getOpenProfessionalChange(id),
     enabled: !!id,
   })
 
@@ -81,6 +90,10 @@ export function PacienteCicloDetailPage() {
   const progress = cycle
     ? cycleTherapyProgress(cycle.cycle_number, cycle.session_count, cycle.completedSessions)
     : { done: 0, total: 0 }
+  const canRequestProfessionalChange =
+    Boolean(cycle?.professionalName) &&
+    (cycle?.status === 'ativo' || cycle?.status === 'em_pausa') &&
+    !openProfessionalChange
 
   return (
     <PacienteSubpageShell
@@ -168,6 +181,21 @@ export function PacienteCicloDetailPage() {
               </div>
             </section>
 
+            {openProfessionalChange && (
+              <section className="rounded-xl border border-sky-200 bg-sky-50/80 p-4 dark:border-sky-900/40 dark:bg-sky-950/25">
+                <div className="flex items-start gap-3">
+                  <UserCog size={18} className="mt-0.5 shrink-0 text-sky-700 dark:text-sky-300" />
+                  <div className="space-y-1 text-sm">
+                    <p className="font-semibold text-foreground">Troca de profissional em andamento</p>
+                    <p className="text-muted-foreground">
+                      Solicitada em {formatDate(openProfessionalChange.created_at)}. Estamos designando um novo
+                      profissional; as terapias que faltam serão reagendadas por ele. Não é preciso pagar novamente.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
+
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Terapias</h3>
 
@@ -225,6 +253,26 @@ export function PacienteCicloDetailPage() {
                 </div>
               )}
             </section>
+
+            {canRequestProfessionalChange && (
+              <section className="rounded-xl border border-border bg-card px-5 py-4">
+                <p className="text-sm font-medium text-foreground">Quer trocar de profissional?</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Se não estiver satisfeito, solicite a troca. O caso volta para a fila de demandas e outro
+                  profissional assume as terapias que faltam deste ciclo — você não paga novamente.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 border-destructive/30 text-destructive hover:bg-destructive/10"
+                  onClick={() => setChangeProfessionalOpen(true)}
+                >
+                  <UserCog className="mr-1.5 size-3.5" />
+                  Solicitar troca de profissional
+                </Button>
+              </section>
+            )}
 
             {cycle.status === 'ativo' && (
               <section className="pt-6">
@@ -322,6 +370,19 @@ export function PacienteCicloDetailPage() {
                 }}
               />
             )}
+
+            <PatientChangeProfessionalDialog
+              open={changeProfessionalOpen}
+              onOpenChange={setChangeProfessionalOpen}
+              cycleId={cycle.id}
+              currentProfessionalName={cycle.professionalName}
+              onSuccess={() => {
+                toast.success('Troca solicitada! Estamos designando um novo profissional para continuar seu ciclo.')
+                void refetch()
+                void refetchOpenChange()
+                void queryClient.invalidateQueries({ queryKey: ['paciente', 'cycles-list'] })
+              }}
+            />
           </>
         )}
       </div>

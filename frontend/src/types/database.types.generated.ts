@@ -1373,6 +1373,7 @@ export type Database = {
           initiated_by_role: string
           initiated_by_user: string | null
           patient_id: string
+          preferred_professional_id: string | null
           reason_code: string
           reason_text: string | null
           resolved_at: string | null
@@ -1389,6 +1390,7 @@ export type Database = {
           initiated_by_role: string
           initiated_by_user?: string | null
           patient_id: string
+          preferred_professional_id?: string | null
           reason_code: string
           reason_text?: string | null
           resolved_at?: string | null
@@ -1404,6 +1406,7 @@ export type Database = {
           initiated_by_role?: string
           initiated_by_user?: string | null
           patient_id?: string
+          preferred_professional_id?: string | null
           reason_code?: string
           reason_text?: string | null
           resolved_at?: string | null
@@ -1458,6 +1461,20 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients_pp"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_preferred_professional_id_fkey"
+            columns: ["preferred_professional_id"]
+            isOneToOne: false
+            referencedRelation: "professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_handovers_preferred_professional_id_fkey"
+            columns: ["preferred_professional_id"]
+            isOneToOne: false
+            referencedRelation: "social_instructors"
             referencedColumns: ["id"]
           },
           {
@@ -8824,6 +8841,13 @@ export type Database = {
         Args: { p_demand_id?: string }
         Returns: Json
       }
+      patient_list_professional_options: {
+        Args: { p_cycle_id: string }
+        Returns: {
+          full_name: string
+          id: string
+        }[]
+      }
       patient_mark_chat_read: {
         Args: { p_thread_id?: string }
         Returns: undefined
@@ -8864,6 +8888,15 @@ export type Database = {
         Returns: Json
       }
       patient_request_attendance: { Args: { p_notes?: string }; Returns: Json }
+      patient_request_professional_change: {
+        Args: {
+          p_cycle_id: string
+          p_preferred_professional_id?: string
+          p_reason_code: string
+          p_reason_text: string
+        }
+        Returns: Json
+      }
       patient_request_reschedule: {
         Args: {
           p_certificate_storage_path?: string

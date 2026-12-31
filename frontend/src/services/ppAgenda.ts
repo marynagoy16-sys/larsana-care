@@ -30,7 +30,8 @@ const AGENDA_SESSION_SELECT = `
       id,
       full_name,
       attendance_period,
-      patient_addresses ( full_address, neighborhood, is_primary, latitude, longitude )
+      patient_addresses ( full_address, neighborhood, is_primary, latitude, longitude ),
+      initial_assessments ( id, status )
     )
   ),
   medical_records ( id )
@@ -59,6 +60,7 @@ export type AgendaSessionRow = {
         latitude: number | null
         longitude: number | null
       }> | null
+      initial_assessments?: Array<{ id: string; status: string }> | null
     } | null
   } | null
   medical_records: Array<{ id: string }> | { id: string } | null
@@ -109,6 +111,16 @@ function normalizeRecords(
   return Array.isArray(records) ? records : [records]
 }
 
+/**
+ * Na sessão de avaliação, o registro da avaliação inicial vale como evolução clínica:
+ * não exige uma evolução separada (não fica "Evolução pendente").
+ */
+export function hasRegisteredAssessment(
+  assessments: Array<{ id: string; status: string }> | null | undefined,
+): boolean {
+  return (assessments ?? []).some((assessment) => assessment.status !== 'cancelada')
+}
+
 function resolvePrimaryAddress(
   addresses: Array<{
     full_address: string
@@ -135,7 +147,10 @@ function mapSessionRow(row: AgendaSessionRow): AgendaSessionItem | null {
   const patient = row.care_cycles?.patients
   if (!patient) return null
 
-  const hasEvolution = normalizeRecords(row.medical_records).length > 0
+  const hasClinicalRecord = normalizeRecords(row.medical_records).length > 0
+  const hasEvolution = row.is_assessment_session
+    ? hasClinicalRecord || hasRegisteredAssessment(patient.initial_assessments)
+    : hasClinicalRecord
   const addressInfo = resolvePrimaryAddress(patient.patient_addresses)
 
   return {
